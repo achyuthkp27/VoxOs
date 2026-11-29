@@ -2,6 +2,7 @@ import AVFoundation
 import Foundation
 import SwiftUI
 
+@MainActor
 class CustomSoundManager: ObservableObject {
     static let shared = CustomSoundManager()
 

@@ -4,6 +4,7 @@ import Foundation
 import MediaRemoteAdapter
 import SwiftUI
 
+@MainActor
 class PlaybackController: ObservableObject {
     static let shared = PlaybackController()
     private var mediaController: MediaRemoteAdapter.MediaController

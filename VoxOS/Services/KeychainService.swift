@@ -3,7 +3,7 @@ import Security
 import os
 
 /// Stores production credentials in the Data Protection Keychain and local-build credentials in a separate, non-syncing login Keychain namespace.
-final class KeychainService {
+final class KeychainService: Sendable {
     static let shared = KeychainService()
 
     enum Accessibility {

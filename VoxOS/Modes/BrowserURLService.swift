@@ -80,7 +80,7 @@ enum BrowserURLError: Error {
     case noActiveTab
 }
 
-class BrowserURLService {
+final class BrowserURLService: Sendable {
     static let shared = BrowserURLService()
 
     private let logger = Logger(

@@ -1,6 +1,7 @@
 import AppKit
 
-final class TriggerAppIconCache {
+// Its only state is an NSCache, which is safe to use from any thread.
+final class TriggerAppIconCache: @unchecked Sendable {
     static let shared = TriggerAppIconCache()
 
     private let icons = NSCache<NSString, NSImage>()

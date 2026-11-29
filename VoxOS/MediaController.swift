@@ -1,6 +1,7 @@
 import CoreAudio
 import Foundation
 
+@MainActor
 final class MediaController: ObservableObject {
 
     static let shared = MediaController()

@@ -1,14 +1,21 @@
 import Foundation
 
+@MainActor
 class FillerWordManager: ObservableObject {
     static let shared = FillerWordManager()
 
-    static let defaultFillerWords = [
+    nonisolated static let defaultFillerWords = [
         "uh", "um", "uhm", "umm", "uhh", "uhhh",
         "hmm", "hm", "mmm", "mm", "mh", "ehh",
     ]
 
-    private let fillerWordsKey = "FillerWords"
+    private let fillerWordsKey = FillerWordManager.storageKey
+    nonisolated private static let storageKey = "FillerWords"
+
+    /// The saved list, read from any thread (the transcription filter runs off the main actor).
+    nonisolated static var savedWords: [String] {
+        UserDefaults.standard.stringArray(forKey: storageKey) ?? defaultFillerWords
+    }
 
     @Published var fillerWords: [String] {
         didSet {

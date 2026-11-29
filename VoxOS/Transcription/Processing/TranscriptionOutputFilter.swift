@@ -42,7 +42,7 @@ struct TranscriptionOutputFilter {
         filteredText = removeNonSpeechMarkers(filteredText)
 
         // Remove configured filler words. An empty list is naturally a no-op.
-        for fillerWord in FillerWordManager.shared.fillerWords {
+        for fillerWord in FillerWordManager.savedWords {
             let pattern = "\\b\(NSRegularExpression.escapedPattern(for: fillerWord))\\b[,.]?"
             if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) {
                 let range = NSRange(filteredText.startIndex..., in: filteredText)

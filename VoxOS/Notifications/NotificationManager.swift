@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-class NotificationManager {
+@MainActor
+final class NotificationManager {
     static let shared = NotificationManager()
 
     private var notificationWindow: NSPanel?

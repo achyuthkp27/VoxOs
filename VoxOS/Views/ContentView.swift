@@ -19,6 +19,7 @@ enum ViewType: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+@MainActor
 final class MainWindowNavigation: ObservableObject {
     static let shared = MainWindowNavigation()
 
