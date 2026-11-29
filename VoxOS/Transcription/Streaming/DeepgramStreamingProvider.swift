@@ -1,28 +1,25 @@
 import Foundation
 import LLMkit
-import SwiftData
 
 /// Deepgram streaming provider wrapping `LLMkit.DeepgramStreamingClient`.
-final class DeepgramStreamingProvider: StreamingTranscriptionProvider {
+actor DeepgramStreamingProvider: StreamingTranscriptionProvider {
 
     private let client = LLMkit.DeepgramStreamingClient()
-    private var eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation?
+    private let eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation
     private var forwardingTask: Task<Void, Never>?
-    private let modelContext: ModelContext
+    private let vocabulary: VocabularySource
 
-    private(set) var transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
-    var finalizationEvents: AsyncStream<String>? { client.finalizationEvents }
+    nonisolated let transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
+    nonisolated var finalizationEvents: AsyncStream<String>? { client.finalizationEvents }
 
-    init(modelContext: ModelContext) {
-        self.modelContext = modelContext
-        var continuation: AsyncStream<StreamingTranscriptionEvent>.Continuation!
-        transcriptionEvents = AsyncStream { continuation = $0 }
-        eventsContinuation = continuation
+    init(vocabulary: @escaping VocabularySource) {
+        self.vocabulary = vocabulary
+        (transcriptionEvents, eventsContinuation) = AsyncStream.makeStream(of: StreamingTranscriptionEvent.self)
     }
 
     deinit {
         forwardingTask?.cancel()
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
     }
 
     func connect(model: any TranscriptionModel, language: String?) async throws {
@@ -30,7 +27,7 @@ final class DeepgramStreamingProvider: StreamingTranscriptionProvider {
             throw StreamingTranscriptionError.missingAPIKey
         }
 
-        let vocabulary = await CustomVocabularyTerms.fetch(from: modelContext, limit: 100)
+        let vocabulary = await self.vocabulary(100)
         let deepgramLanguage =
             model.name == "nova-3" && (language == nil || language == "auto")
             ? "multi"
@@ -71,24 +68,25 @@ final class DeepgramStreamingProvider: StreamingTranscriptionProvider {
         forwardingTask?.cancel()
         forwardingTask = nil
         await client.disconnect()
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
     }
 
     // MARK: - Private
 
     private func startEventForwarding() {
-        forwardingTask = Task { [weak self] in
-            guard let self else { return }
-            for await event in self.client.transcriptionEvents {
+        let events = client.transcriptionEvents
+        let continuation = eventsContinuation
+        forwardingTask = Task {
+            for await event in events {
                 switch event {
                 case .sessionStarted:
-                    self.eventsContinuation?.yield(.sessionStarted)
+                    continuation.yield(.sessionStarted)
                 case .partial(let text):
-                    self.eventsContinuation?.yield(.partial(text: text))
+                    continuation.yield(.partial(text: text))
                 case .committed(let text):
-                    self.eventsContinuation?.yield(.committed(text: text))
+                    continuation.yield(.committed(text: text))
                 case .error(let message):
-                    self.eventsContinuation?.yield(.error(StreamingTranscriptionError.serverError(message)))
+                    continuation.yield(.error(StreamingTranscriptionError.serverError(message)))
                 }
             }
         }
@@ -104,7 +102,7 @@ final class DeepgramStreamingProvider: StreamingTranscriptionProvider {
         case .networkError(let detail):
             return StreamingTranscriptionError.connectionFailed(detail)
         default:
-            return StreamingTranscriptionError.serverError(llmError.localizedDescription ?? "Unknown error")
+            return StreamingTranscriptionError.serverError(llmError.localizedDescription)
         }
     }
 }

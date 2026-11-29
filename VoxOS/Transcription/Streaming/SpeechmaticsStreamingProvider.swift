@@ -1,27 +1,24 @@
 import Foundation
 import LLMkit
-import SwiftData
 
 /// Speechmatics streaming provider wrapping `LLMkit.SpeechmaticsStreamingClient`.
-final class SpeechmaticsStreamingProvider: StreamingTranscriptionProvider {
+actor SpeechmaticsStreamingProvider: StreamingTranscriptionProvider {
 
     private let client = LLMkit.SpeechmaticsStreamingClient()
-    private var eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation?
+    private let eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation
     private var forwardingTask: Task<Void, Never>?
-    private let modelContext: ModelContext
+    private let vocabulary: VocabularySource
 
-    private(set) var transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
+    nonisolated let transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
 
-    init(modelContext: ModelContext) {
-        self.modelContext = modelContext
-        var continuation: AsyncStream<StreamingTranscriptionEvent>.Continuation!
-        transcriptionEvents = AsyncStream { continuation = $0 }
-        eventsContinuation = continuation
+    init(vocabulary: @escaping VocabularySource) {
+        self.vocabulary = vocabulary
+        (transcriptionEvents, eventsContinuation) = AsyncStream.makeStream(of: StreamingTranscriptionEvent.self)
     }
 
     deinit {
         forwardingTask?.cancel()
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
     }
 
     func connect(model: any TranscriptionModel, language: String?) async throws {
@@ -29,7 +26,7 @@ final class SpeechmaticsStreamingProvider: StreamingTranscriptionProvider {
             throw StreamingTranscriptionError.missingAPIKey
         }
 
-        let vocabulary = await CustomVocabularyTerms.fetch(from: modelContext)
+        let vocabulary = await self.vocabulary(nil)
 
         // Cancel any existing forwarding task before starting a new one
         forwardingTask?.cancel()
@@ -67,24 +64,25 @@ final class SpeechmaticsStreamingProvider: StreamingTranscriptionProvider {
         forwardingTask?.cancel()
         forwardingTask = nil
         await client.disconnect()
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
     }
 
     // MARK: - Private
 
     private func startEventForwarding() {
-        forwardingTask = Task { [weak self] in
-            guard let self else { return }
-            for await event in self.client.transcriptionEvents {
+        let events = client.transcriptionEvents
+        let continuation = eventsContinuation
+        forwardingTask = Task {
+            for await event in events {
                 switch event {
                 case .sessionStarted:
-                    self.eventsContinuation?.yield(.sessionStarted)
+                    continuation.yield(.sessionStarted)
                 case .partial(let text):
-                    self.eventsContinuation?.yield(.partial(text: text))
+                    continuation.yield(.partial(text: text))
                 case .committed(let text):
-                    self.eventsContinuation?.yield(.committed(text: text))
+                    continuation.yield(.committed(text: text))
                 case .error(let message):
-                    self.eventsContinuation?.yield(.error(StreamingTranscriptionError.serverError(message)))
+                    continuation.yield(.error(StreamingTranscriptionError.serverError(message)))
                 }
             }
         }
@@ -100,7 +98,7 @@ final class SpeechmaticsStreamingProvider: StreamingTranscriptionProvider {
         case .networkError(let detail):
             return StreamingTranscriptionError.connectionFailed(detail)
         default:
-            return StreamingTranscriptionError.serverError(llmError.localizedDescription ?? "Unknown error")
+            return StreamingTranscriptionError.serverError(llmError.localizedDescription)
         }
     }
 }

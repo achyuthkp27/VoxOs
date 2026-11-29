@@ -45,8 +45,8 @@ struct ElevenLabsProvider: CloudProvider {
         )
     }
 
-    func makeStreamingProvider(modelContext: ModelContext) -> (any StreamingTranscriptionProvider)? {
-        ElevenLabsStreamingProvider(modelContext: modelContext)
+    func makeStreamingProvider(vocabulary: @escaping VocabularySource) -> (any StreamingTranscriptionProvider)? {
+        ElevenLabsStreamingProvider(vocabulary: vocabulary)
     }
 
     func verifyAPIKey(_ key: String) async -> (isValid: Bool, errorMessage: String?) {

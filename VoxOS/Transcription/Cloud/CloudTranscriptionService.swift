@@ -1,6 +1,5 @@
 import Foundation
 import LLMkit
-import SwiftData
 
 enum CloudTranscriptionError: Error, LocalizedError {
     case unsupportedProvider
@@ -40,11 +39,11 @@ enum CloudTranscriptionError: Error, LocalizedError {
 }
 
 class CloudTranscriptionService: TranscriptionService {
-    private let modelContext: ModelContext
+    private let vocabulary: VocabularySource
     private lazy var openAICompatibleService = OpenAICompatibleTranscriptionService()
 
-    init(modelContext: ModelContext) {
-        self.modelContext = modelContext
+    init(vocabulary: @escaping VocabularySource) {
+        self.vocabulary = vocabulary
     }
 
     func transcribe(audioURL: URL, model: any TranscriptionModel, context: TranscriptionRequestContext) async throws
@@ -73,7 +72,7 @@ class CloudTranscriptionService: TranscriptionService {
                 apiKey: apiKey,
                 model: model.name,
                 language: language,
-                customVocabulary: await CustomVocabularyTerms.fetch(from: modelContext)
+                customVocabulary: await vocabulary(nil)
             )
         } catch let error as CloudTranscriptionError {
             throw error

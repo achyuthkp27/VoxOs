@@ -12,12 +12,12 @@ actor FluidAudioTranscriptionService: TranscriptionService {
     private var loadingTask: (version: AsrModelVersion, task: Task<AsrModels, Error>)?
     private let audioConverter = AudioConverter()
     /// The user's Dictionary words, read on the main actor where SwiftData lives.
-    private let dictionaryWords: @MainActor () -> [String]
+    private let vocabulary: VocabularySource
     /// The Dictionary terms the unified batch manager was last configured to boost.
     private var unifiedBoostTerms: [String]?
 
-    init(dictionaryWords: @escaping @MainActor () -> [String] = { [] }) {
-        self.dictionaryWords = dictionaryWords
+    init(vocabulary: @escaping VocabularySource = { _ in [] }) {
+        self.vocabulary = vocabulary
     }
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "FluidAudioTranscriptionService")
 
@@ -259,7 +259,7 @@ actor FluidAudioTranscriptionService: TranscriptionService {
     }
 
     private func boostTerms() async -> [String] {
-        FluidAudioVocabularyBoost.boostTerms(from: await MainActor.run { dictionaryWords() })
+        FluidAudioVocabularyBoost.boostTerms(from: await vocabulary(nil))
     }
 
     /// The transcript rescored toward the Dictionary, or nil when nothing changed or boosting

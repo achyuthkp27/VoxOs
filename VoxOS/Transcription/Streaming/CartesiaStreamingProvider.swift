@@ -1,29 +1,26 @@
 import Foundation
 import LLMkit
-import SwiftData
+import os
 
 /// Cartesia Ink 2 streaming provider wrapping `LLMkit.CartesiaStreamingClient`.
-final class CartesiaStreamingProvider: StreamingTranscriptionProvider {
+actor CartesiaStreamingProvider: StreamingTranscriptionProvider {
 
     private let client = LLMkit.CartesiaStreamingClient()
-    private var eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation?
+    private let eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation
     private var forwardingTask: Task<Void, Never>?
-    private let finalizationLock = NSLock()
-    private var didRequestFinalization = false
-    private let modelContext: ModelContext
+    private let finalizationRequested = OSAllocatedUnfairLock(initialState: false)
+    private let vocabulary: VocabularySource
 
-    private(set) var transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
+    nonisolated let transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
 
-    init(modelContext: ModelContext) {
-        self.modelContext = modelContext
-        var continuation: AsyncStream<StreamingTranscriptionEvent>.Continuation!
-        transcriptionEvents = AsyncStream { continuation = $0 }
-        eventsContinuation = continuation
+    init(vocabulary: @escaping VocabularySource) {
+        self.vocabulary = vocabulary
+        (transcriptionEvents, eventsContinuation) = AsyncStream.makeStream(of: StreamingTranscriptionEvent.self)
     }
 
     deinit {
         forwardingTask?.cancel()
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
     }
 
     func connect(model: any TranscriptionModel, language _: String?) async throws {
@@ -32,7 +29,7 @@ final class CartesiaStreamingProvider: StreamingTranscriptionProvider {
         }
 
         forwardingTask?.cancel()
-        setFinalizationRequested(false)
+        finalizationRequested.withLock { $0 = false }
         startEventForwarding()
 
         do {
@@ -53,7 +50,7 @@ final class CartesiaStreamingProvider: StreamingTranscriptionProvider {
     }
 
     func commit() async throws {
-        setFinalizationRequested(true)
+        finalizationRequested.withLock { $0 = true }
         do {
             try await client.commit()
         } catch {
@@ -65,45 +62,35 @@ final class CartesiaStreamingProvider: StreamingTranscriptionProvider {
         forwardingTask?.cancel()
         forwardingTask = nil
         await client.disconnect()
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
     }
 
     // MARK: - Private
 
     private func startEventForwarding() {
-        forwardingTask = Task { [weak self] in
-            guard let self else { return }
+        let events = client.transcriptionEvents
+        let continuation = eventsContinuation
+        let finalizationRequested = finalizationRequested
+        forwardingTask = Task {
             defer {
-                if self.isFinalizationRequested {
-                    self.eventsContinuation?.yield(.committed(text: ""))
+                if finalizationRequested.withLock({ $0 }) {
+                    continuation.yield(.committed(text: ""))
                 }
-                self.eventsContinuation?.finish()
+                continuation.finish()
             }
-            for await event in self.client.transcriptionEvents {
+            for await event in events {
                 switch event {
                 case .sessionStarted:
-                    self.eventsContinuation?.yield(.sessionStarted)
+                    continuation.yield(.sessionStarted)
                 case .partial(let text):
-                    self.eventsContinuation?.yield(.partial(text: text))
+                    continuation.yield(.partial(text: text))
                 case .committed(let text):
-                    self.eventsContinuation?.yield(.committed(text: text))
+                    continuation.yield(.committed(text: text))
                 case .error(let message):
-                    self.eventsContinuation?.yield(.error(StreamingTranscriptionError.serverError(message)))
+                    continuation.yield(.error(StreamingTranscriptionError.serverError(message)))
                 }
             }
         }
-    }
-
-    private var isFinalizationRequested: Bool {
-        finalizationLock.lock()
-        defer { finalizationLock.unlock() }
-        return didRequestFinalization
-    }
-
-    private func setFinalizationRequested(_ value: Bool) {
-        finalizationLock.lock()
-        didRequestFinalization = value
-        finalizationLock.unlock()
     }
 
     private func mapError(_ error: Error) -> Error {
@@ -116,7 +103,7 @@ final class CartesiaStreamingProvider: StreamingTranscriptionProvider {
         case .networkError(let detail):
             return StreamingTranscriptionError.connectionFailed(detail)
         default:
-            return StreamingTranscriptionError.serverError(llmError.localizedDescription ?? "Unknown error")
+            return StreamingTranscriptionError.serverError(llmError.localizedDescription)
         }
     }
 }

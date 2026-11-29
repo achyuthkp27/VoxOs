@@ -70,8 +70,8 @@ struct DeepgramProvider: CloudProvider {
         )
     }
 
-    func makeStreamingProvider(modelContext: ModelContext) -> (any StreamingTranscriptionProvider)? {
-        DeepgramStreamingProvider(modelContext: modelContext)
+    func makeStreamingProvider(vocabulary: @escaping VocabularySource) -> (any StreamingTranscriptionProvider)? {
+        DeepgramStreamingProvider(vocabulary: vocabulary)
     }
 
     func verifyAPIKey(_ key: String) async -> (isValid: Bool, errorMessage: String?) {

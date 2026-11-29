@@ -3,16 +3,15 @@ import Foundation
 import os
 
 /// Agreement-based on-device streaming transcription using FluidAudio ASR.
-final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
+actor FluidAudioStreamingProvider: StreamingTranscriptionProvider {
 
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "FluidAudioStreaming")
     private let fluidAudioService: FluidAudioTranscriptionService
-    private var eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation?
+    private let eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation
 
-    private(set) var transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
+    nonisolated let transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
 
     private var audioBuffer: [Float] = []
-    private let bufferLock = NSLock()
     private let sampleRate: Double = 16000.0
     // Samples trimmed from buffer front; subtract from absolute indices for buffer-relative access.
     private var trimmedSampleCount: Int = 0
@@ -26,15 +25,14 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
     private var transcriptionTask: Task<Void, Never>?
     private var isTranscribing = false
     private var lastTranscribedSampleCount = 0
-    private let confirmationLock = NSLock()
-    private var confirmedSegmentCount = 0
-    private let minimumConfirmedSegmentsForStreamingFinalization = 3
+    private let confirmedSegmentCount = OSAllocatedUnfairLock(initialState: 0)
+    private static let minimumConfirmedSegmentsForStreamingFinalization = 3
     private let minimumAudioSamples = ASRConstants.minimumRequiredSamples(forSampleRate: ASRConstants.sampleRate)
     private let minNewSamples = ASRConstants.minimumRequiredSamples(forSampleRate: ASRConstants.sampleRate)
 
-    var stopDisposition: StreamingStopDisposition {
-        confirmationLock.withLock {
-            confirmedSegmentCount < minimumConfirmedSegmentsForStreamingFinalization
+    nonisolated var stopDisposition: StreamingStopDisposition {
+        confirmedSegmentCount.withLock { count in
+            count < Self.minimumConfirmedSegmentsForStreamingFinalization
                 ? .useBatchFallback
                 : .finalizeStreaming
         }
@@ -45,14 +43,12 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
         self.config = config
         self.agreementEngine = WordAgreementEngine(config: config)
 
-        var continuation: AsyncStream<StreamingTranscriptionEvent>.Continuation!
-        transcriptionEvents = AsyncStream { continuation = $0 }
-        eventsContinuation = continuation
+        (transcriptionEvents, eventsContinuation) = AsyncStream.makeStream(of: StreamingTranscriptionEvent.self)
     }
 
     deinit {
         transcriptionTask?.cancel()
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
     }
 
     func connect(model: any TranscriptionModel, language: String?) async throws {
@@ -69,17 +65,17 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
         audioBuffer = []
         trimmedSampleCount = 0
         lastTranscribedSampleCount = 0
-        confirmationLock.withLock { confirmedSegmentCount = 0 }
+        confirmedSegmentCount.withLock { $0 = 0 }
 
         startTranscriptionLoop()
 
-        eventsContinuation?.yield(.sessionStarted)
+        eventsContinuation.yield(.sessionStarted)
         logger.notice("FluidAudio agreement streaming started for \(model.displayName, privacy: .public)")
     }
 
     func sendAudioChunk(_ data: Data) async throws {
         let samples = PCMAudioConverter.float32Samples(fromPCM16Data: data)
-        bufferLock.withLock { audioBuffer.append(contentsOf: samples) }
+        audioBuffer.append(contentsOf: samples)
     }
 
     func commit() async throws {
@@ -89,7 +85,7 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
 
         // Run a clean final ASR pass on the unconfirmed audio portion.
         let remainingText = await transcribeRemainingAudio() ?? ""
-        eventsContinuation?.yield(.committed(text: remainingText))
+        eventsContinuation.yield(.committed(text: remainingText))
     }
 
     func disconnect() async {
@@ -102,13 +98,11 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
         decoderLayerCount = 0
         languageHint = nil
 
-        bufferLock.withLock {
-            audioBuffer = []
-            trimmedSampleCount = 0
-        }
+        audioBuffer = []
+        trimmedSampleCount = 0
         agreementEngine.reset()
 
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
         logger.notice("FluidAudio agreement streaming disconnected")
     }
 
@@ -135,7 +129,7 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
         guard !isTranscribing else { return }
         guard let asrManager else { return }
 
-        let absoluteSampleCount = bufferLock.withLock { trimmedSampleCount + audioBuffer.count }
+        let absoluteSampleCount = trimmedSampleCount + audioBuffer.count
 
         guard absoluteSampleCount - lastTranscribedSampleCount >= minNewSamples else { return }
         guard absoluteSampleCount >= minimumAudioSamples else { return }
@@ -150,13 +144,9 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
             : agreementEngine.confirmedEndTime
         let seekSample = max(0, Int(seekTime * sampleRate))
 
-        let slice: [Float]? = bufferLock.withLock { () -> [Float]? in
-            let bufferRelativeSeek = max(0, seekSample - trimmedSampleCount)
-            let sliceEnd = audioBuffer.count
-            guard bufferRelativeSeek < sliceEnd else { return nil }
-            return Array(audioBuffer[bufferRelativeSeek..<sliceEnd])
-        }
-        guard var audioSlice = slice else { return }
+        let bufferRelativeSeek = max(0, seekSample - trimmedSampleCount)
+        guard bufferRelativeSeek < audioBuffer.count else { return }
+        var audioSlice = Array(audioBuffer[bufferRelativeSeek...])
 
         // Pad with 1s trailing silence for punctuation capture
         let trailingSilenceSamples = 16_000
@@ -175,7 +165,7 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
 
             guard let tokenTimings = result.tokenTimings, !tokenTimings.isEmpty else {
                 if !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    eventsContinuation?.yield(.partial(text: result.text))
+                    eventsContinuation.yield(.partial(text: result.text))
                 }
                 return
             }
@@ -190,12 +180,12 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
             if !agreementResult.newlyConfirmedText.isEmpty {
                 let normalizedConfirmed = TextNormalizer.shared.normalizeSentence(agreementResult.newlyConfirmedText)
                 if !normalizedConfirmed.isEmpty {
-                    confirmationLock.withLock { confirmedSegmentCount += 1 }
-                    eventsContinuation?.yield(.committed(text: normalizedConfirmed))
+                    confirmedSegmentCount.withLock { $0 += 1 }
+                    eventsContinuation.yield(.committed(text: normalizedConfirmed))
                 }
             }
             if !agreementResult.fullText.isEmpty {
-                eventsContinuation?.yield(.partial(text: agreementResult.fullText))
+                eventsContinuation.yield(.partial(text: agreementResult.fullText))
             }
 
             // Trim audio up to the hypothesis start point, keeping unconfirmed audio intact.
@@ -204,17 +194,15 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
                 let safeTrimPoint = max(0, Int(newHypothesisStartTime * sampleRate))
                 let samplesToTrim = safeTrimPoint - trimmedSampleCount
                 if samplesToTrim > 0 {
-                    bufferLock.withLock {
-                        let actualTrim = min(samplesToTrim, audioBuffer.count)
-                        audioBuffer.removeFirst(actualTrim)
-                        trimmedSampleCount += actualTrim
-                    }
+                    let actualTrim = min(samplesToTrim, audioBuffer.count)
+                    audioBuffer.removeFirst(actualTrim)
+                    trimmedSampleCount += actualTrim
                 }
             }
 
         } catch {
             logger.error("Transcription pass failed: \(error, privacy: .public)")
-            eventsContinuation?.yield(.error(error))
+            eventsContinuation.yield(.error(error))
         }
     }
 
@@ -228,12 +216,9 @@ final class FluidAudioStreamingProvider: StreamingTranscriptionProvider {
             : agreementEngine.confirmedEndTime
         let seekSample = max(0, Int(seekTime * sampleRate))
 
-        let tail: [Float]? = bufferLock.withLock { () -> [Float]? in
-            let bufferRelativeSeek = max(0, seekSample - trimmedSampleCount)
-            guard bufferRelativeSeek < audioBuffer.count else { return nil }
-            return Array(audioBuffer[bufferRelativeSeek...])
-        }
-        guard var samples = tail else { return nil }
+        let bufferRelativeSeek = max(0, seekSample - trimmedSampleCount)
+        guard bufferRelativeSeek < audioBuffer.count else { return nil }
+        var samples = Array(audioBuffer[bufferRelativeSeek...])
 
         // A short spoken tail still needs enough input for FluidAudio. Padding before
         // transcription keeps that tail instead of rejecting it for being under 300 ms.

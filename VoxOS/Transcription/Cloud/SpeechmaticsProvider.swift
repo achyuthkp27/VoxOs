@@ -42,8 +42,8 @@ struct SpeechmaticsProvider: CloudProvider {
         )
     }
 
-    func makeStreamingProvider(modelContext: ModelContext) -> (any StreamingTranscriptionProvider)? {
-        SpeechmaticsStreamingProvider(modelContext: modelContext)
+    func makeStreamingProvider(vocabulary: @escaping VocabularySource) -> (any StreamingTranscriptionProvider)? {
+        SpeechmaticsStreamingProvider(vocabulary: vocabulary)
     }
 
     func verifyAPIKey(_ key: String) async -> (isValid: Bool, errorMessage: String?) {

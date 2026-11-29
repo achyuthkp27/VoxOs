@@ -145,7 +145,6 @@ class StreamingTranscriptionService {
     }
 
     deinit {
-        onPartialTranscript = nil
         sendTask?.cancel()
         eventConsumerTask?.cancel()
         chunkSource.finish()
@@ -321,15 +320,16 @@ class StreamingTranscriptionService {
     // MARK: - Private
 
     private func createProvider(for model: any TranscriptionModel) -> StreamingTranscriptionProvider {
+        let vocabulary: VocabularySource = { [modelContext] limit in
+            CustomVocabularyTerms.fetch(from: modelContext, limit: limit)
+        }
         if model.provider == .fluidAudio {
             if FluidAudioModelManager.isNemotronModel(named: model.name) {
                 return FluidAudioNemotronStreamingProvider()
             }
 
             if FluidAudioModelManager.isParakeetUnifiedModel(named: model.name) {
-                return FluidAudioUnifiedStreamingProvider(dictionaryWords: { [modelContext] in
-                    CustomVocabularyTerms.fetch(from: modelContext)
-                })
+                return FluidAudioUnifiedStreamingProvider(vocabulary: vocabulary)
             }
 
             guard let fluidAudioService else {
@@ -340,7 +340,7 @@ class StreamingTranscriptionService {
             return FluidAudioStreamingProvider(fluidAudioService: fluidAudioService)
         }
         guard let cloudProvider = CloudProviderRegistry.provider(for: model.provider),
-            let streamingProvider = cloudProvider.makeStreamingProvider(modelContext: modelContext)
+            let streamingProvider = cloudProvider.makeStreamingProvider(vocabulary: vocabulary)
         else {
             fatalError(
                 "Unsupported streaming provider: \(model.provider). Check shouldUseRealtimeTranscription() before calling startStreaming()."
@@ -354,17 +354,15 @@ class StreamingTranscriptionService {
         let source = chunkSource
         let provider = provider
         let metrics = metrics
+        let logger = logger
 
-        sendTask = Task.detached { [weak self] in
+        sendTask = Task.detached {
             for await chunk in source.stream {
                 do {
                     try await provider?.sendAudioChunk(chunk)
                     metrics.recordSent(chunk.count)
                 } catch {
-                    let desc = error.localizedDescription
-                    await MainActor.run {
-                        self?.logger.error("Failed to send audio chunk: \(desc, privacy: .public)")
-                    }
+                    logger.error("Failed to send audio chunk: \(error.localizedDescription, privacy: .public)")
                 }
             }
         }
@@ -387,62 +385,60 @@ class StreamingTranscriptionService {
         guard let provider = provider else { return }
         let events = provider.transcriptionEvents
 
-        eventConsumerTask = Task.detached { [weak self] in
+        eventConsumerTask = Task { @MainActor [weak self] in
             for await event in events {
-                guard let self = self else { break }
-                switch event {
-                case .committed(let text):
-                    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    await MainActor.run {
-                        if !self.firstCommitLogged {
-                            self.firstCommitLogged = true
-                            let elapsed = self.stopStartedAt.map { Date().timeIntervalSince($0) } ?? 0
-                            self.logger.notice(
-                                "Streaming first committed event chars=\(trimmed.count, privacy: .public) stopElapsed=\(elapsed, format: .fixed(precision: 3), privacy: .public)s"
-                            )
-                        }
-                        if !trimmed.isEmpty {
-                            self.committedSegments.append(trimmed)
-                        }
-                        // Refresh the live preview so it keeps showing the full running transcript
-                        // after a commit (instead of resetting to empty until the next partial).
-                        if self.state == .streaming {
-                            self.onPartialTranscript?(self.committedSegments.joined(separator: " "))
-                        }
-                        if self.state == .committing {
-                            self.commitSignal?.yield()
-                        }
-                    }
-                case .partial(let text):
-                    await MainActor.run {
-                        if !self.firstPartialLogged {
-                            self.firstPartialLogged = true
-                            self.logger.notice("Streaming first partial event chars=\(text.count, privacy: .public)")
-                        }
-                        if self.state == .streaming {
-                            let prefix = self.committedSegments.joined(separator: " ")
-                            let display: String
-                            if prefix.isEmpty {
-                                display = text
-                            } else if text.hasPrefix(prefix) || text.hasPrefix(prefix + " ") {
-                                // Provider already sends cumulative partials (e.g. FluidAudio fullText).
-                                display = text
-                            } else {
-                                display = prefix + " " + text
-                            }
-                            self.onPartialTranscript?(display)
-                        }
-                    }
-                case .sessionStarted:
-                    break
-                case .error(let error):
-                    await MainActor.run {
-                        self.logger.error("Streaming event error: \(error, privacy: .public)")
-                        if self.providerError == nil {
-                            self.providerError = error
-                        }
-                    }
+                guard let self else { break }
+                self.handle(event)
+            }
+        }
+    }
+
+    private func handle(_ event: StreamingTranscriptionEvent) {
+        switch event {
+        case .committed(let text):
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !firstCommitLogged {
+                firstCommitLogged = true
+                let elapsed = stopStartedAt.map { Date().timeIntervalSince($0) } ?? 0
+                logger.notice(
+                    "Streaming first committed event chars=\(trimmed.count, privacy: .public) stopElapsed=\(elapsed, format: .fixed(precision: 3), privacy: .public)s"
+                )
+            }
+            if !trimmed.isEmpty {
+                committedSegments.append(trimmed)
+            }
+            // Refresh the live preview so it keeps showing the full running transcript
+            // after a commit (instead of resetting to empty until the next partial).
+            if state == .streaming {
+                onPartialTranscript?(committedSegments.joined(separator: " "))
+            }
+            if state == .committing {
+                commitSignal?.yield()
+            }
+        case .partial(let text):
+            if !firstPartialLogged {
+                firstPartialLogged = true
+                logger.notice("Streaming first partial event chars=\(text.count, privacy: .public)")
+            }
+            if state == .streaming {
+                let prefix = committedSegments.joined(separator: " ")
+                let display: String
+                if prefix.isEmpty {
+                    display = text
+                } else if text.hasPrefix(prefix) || text.hasPrefix(prefix + " ") {
+                    // Provider already sends cumulative partials (e.g. FluidAudio fullText).
+                    display = text
+                } else {
+                    display = prefix + " " + text
                 }
+                onPartialTranscript?(display)
+            }
+        case .sessionStarted:
+            break
+        case .error(let error):
+            logger.error("Streaming event error: \(error, privacy: .public)")
+            if providerError == nil {
+                providerError = error
             }
         }
     }
@@ -451,21 +447,7 @@ class StreamingTranscriptionService {
     private func waitForFinalCommit(signalStream: AsyncStream<Void>) async -> (received: Bool, text: String) {
         // Race: wait for commit acknowledgment vs timeout
         let receivedInTime = await withTaskGroup(of: Bool.self) { group in
-            group.addTask { @MainActor in
-                var iterator = signalStream.makeAsyncIterator()
-                guard await iterator.next() != nil else { return false }
-                // Providers without a finalization event may flush more than one final segment
-                // after the commit. Returning on the first dropped the tail of a long dictation,
-                // so wait until the committed segments stop growing for a short quiet window.
-                let quietWindow: UInt64 = 400_000_000
-                var settledCount = self.committedSegments.count
-                while true {
-                    try? await Task.sleep(nanoseconds: quietWindow)
-                    if Task.isCancelled || self.committedSegments.count == settledCount { break }
-                    settledCount = self.committedSegments.count
-                }
-                return true
-            }
+            group.addTask { await self.waitForSettledCommits(signalStream: signalStream) }
 
             group.addTask {
                 try? await Task.sleep(nanoseconds: 10_000_000_000)  // 10 seconds
@@ -487,14 +469,30 @@ class StreamingTranscriptionService {
         return (receivedInTime, committedSegments.joined(separator: " "))
     }
 
+    /// True once the first commit acknowledgement arrives and the committed segments stop growing.
+    private func waitForSettledCommits(signalStream: AsyncStream<Void>) async -> Bool {
+        var iterator = signalStream.makeAsyncIterator()
+        guard await iterator.next() != nil else { return false }
+        // Providers without a finalization event may flush more than one final segment
+        // after the commit. Returning on the first dropped the tail of a long dictation,
+        // so wait until the committed segments stop growing for a short quiet window.
+        let quietWindow: UInt64 = 400_000_000
+        var settledCount = committedSegments.count
+        while true {
+            try? await Task.sleep(nanoseconds: quietWindow)
+            if Task.isCancelled || committedSegments.count == settledCount { break }
+            settledCount = committedSegments.count
+        }
+        return true
+    }
+
     /// Waits for a provider's documented end-of-stream acknowledgement and authoritative full transcript.
     private func waitForExplicitFinalization(events: AsyncStream<String>) async -> (received: Bool, text: String) {
         let result = await withTaskGroup(of: (Bool, String).self) { group in
             group.addTask {
-                for await text in events {
-                    return (true, text)
-                }
-                return (false, "")
+                var iterator = events.makeAsyncIterator()
+                guard let text = await iterator.next() else { return (false, "") }
+                return (true, text)
             }
 
             group.addTask {

@@ -42,8 +42,8 @@ struct SonioxProvider: CloudProvider {
         )
     }
 
-    func makeStreamingProvider(modelContext: ModelContext) -> (any StreamingTranscriptionProvider)? {
-        SonioxStreamingProvider(modelContext: modelContext)
+    func makeStreamingProvider(vocabulary: @escaping VocabularySource) -> (any StreamingTranscriptionProvider)? {
+        SonioxStreamingProvider(vocabulary: vocabulary)
     }
 
     func verifyAPIKey(_ key: String) async -> (isValid: Bool, errorMessage: String?) {

@@ -8,16 +8,19 @@ class TranscriptionServiceRegistry {
     private weak var modelProvider: (any WhisperModelProvider)?
     private let modelsDirectory: URL
     private let modelContext: ModelContext
+    /// The user's Dictionary words, read on the main actor where the model context lives.
+    private var vocabulary: VocabularySource {
+        { [modelContext] limit in CustomVocabularyTerms.fetch(from: modelContext, limit: limit) }
+    }
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "TranscriptionServiceRegistry")
 
     private(set) lazy var localTranscriptionService = WhisperTranscriptionService(
         modelsDirectory: modelsDirectory,
         modelProvider: modelProvider
     )
-    private(set) lazy var cloudTranscriptionService = CloudTranscriptionService(modelContext: modelContext)
+    private(set) lazy var cloudTranscriptionService = CloudTranscriptionService(vocabulary: vocabulary)
     private(set) lazy var nativeAppleTranscriptionService = NativeAppleTranscriptionService()
-    private(set) lazy var fluidAudioTranscriptionService = FluidAudioTranscriptionService(
-        dictionaryWords: { [modelContext] in CustomVocabularyTerms.fetch(from: modelContext) })
+    private(set) lazy var fluidAudioTranscriptionService = FluidAudioTranscriptionService(vocabulary: vocabulary)
     private var cachedTranscribeCppTranscriptionService: TranscribeCppTranscriptionService?
 
     var transcribeCppTranscriptionService: TranscribeCppTranscriptionService {

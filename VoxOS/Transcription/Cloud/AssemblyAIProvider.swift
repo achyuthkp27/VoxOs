@@ -44,8 +44,8 @@ struct AssemblyAIProvider: CloudProvider {
         )
     }
 
-    func makeStreamingProvider(modelContext: ModelContext) -> (any StreamingTranscriptionProvider)? {
-        AssemblyAIStreamingProvider(modelContext: modelContext)
+    func makeStreamingProvider(vocabulary: @escaping VocabularySource) -> (any StreamingTranscriptionProvider)? {
+        AssemblyAIStreamingProvider(vocabulary: vocabulary)
     }
 
     func verifyAPIKey(_ key: String) async -> (isValid: Bool, errorMessage: String?) {

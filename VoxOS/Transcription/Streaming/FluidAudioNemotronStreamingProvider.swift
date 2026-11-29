@@ -3,21 +3,19 @@ import Foundation
 import os
 
 /// True streaming provider backed by FluidAudio's Nemotron multilingual manager.
-final class FluidAudioNemotronStreamingProvider: StreamingTranscriptionProvider {
+actor FluidAudioNemotronStreamingProvider: StreamingTranscriptionProvider {
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "FluidAudioNemotronStreaming")
     private var manager: StreamingNemotronMultilingualAsrManager?
-    private var eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation?
+    private let eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation
 
-    private(set) var transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
+    nonisolated let transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
 
     init() {
-        var continuation: AsyncStream<StreamingTranscriptionEvent>.Continuation!
-        transcriptionEvents = AsyncStream { continuation = $0 }
-        eventsContinuation = continuation
+        (transcriptionEvents, eventsContinuation) = AsyncStream.makeStream(of: StreamingTranscriptionEvent.self)
     }
 
     deinit {
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
     }
 
     func connect(model: any TranscriptionModel, language: String?) async throws {
@@ -26,7 +24,7 @@ final class FluidAudioNemotronStreamingProvider: StreamingTranscriptionProvider 
         let continuation = eventsContinuation
 
         await manager.setPartialCallback { partial in
-            continuation?.yield(.partial(text: partial))
+            continuation.yield(.partial(text: partial))
         }
         try await manager.loadModels(from: cacheDirectory)
         let compatibleLanguage = TranscriptionLanguageSupport.validLanguageOrFallback(
@@ -37,7 +35,7 @@ final class FluidAudioNemotronStreamingProvider: StreamingTranscriptionProvider 
         await manager.setLanguage(languageHint)
 
         self.manager = manager
-        eventsContinuation?.yield(.sessionStarted)
+        eventsContinuation.yield(.sessionStarted)
         logger.notice("Nemotron streaming started for \(model.displayName, privacy: .public)")
     }
 
@@ -60,13 +58,13 @@ final class FluidAudioNemotronStreamingProvider: StreamingTranscriptionProvider 
         let finalText = try await manager.finish()
         let text = finalText.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = TextNormalizer.shared.normalizeSentence(text)
-        eventsContinuation?.yield(.committed(text: normalized))
+        eventsContinuation.yield(.committed(text: normalized))
     }
 
     func disconnect() async {
         await manager?.cleanup()
         manager = nil
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
         logger.notice("Nemotron streaming disconnected")
     }
 }

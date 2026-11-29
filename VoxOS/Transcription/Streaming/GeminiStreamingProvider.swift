@@ -1,27 +1,24 @@
 import Foundation
 import LLMkit
-import SwiftData
 
 /// Gemini streaming provider wrapping `LLMkit.GeminiStreamingClient`.
-final class GeminiStreamingProvider: StreamingTranscriptionProvider {
+actor GeminiStreamingProvider: StreamingTranscriptionProvider {
     private let client = LLMkit.GeminiStreamingClient()
-    private let modelContext: ModelContext
-    private var eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation?
+    private let vocabulary: VocabularySource
+    private let eventsContinuation: AsyncStream<StreamingTranscriptionEvent>.Continuation
     private var forwardingTask: Task<Void, Never>?
 
-    private(set) var transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
-    var finalizationEvents: AsyncStream<String>? { client.finalizationEvents }
+    nonisolated let transcriptionEvents: AsyncStream<StreamingTranscriptionEvent>
+    nonisolated var finalizationEvents: AsyncStream<String>? { client.finalizationEvents }
 
-    init(modelContext: ModelContext) {
-        self.modelContext = modelContext
-        var continuation: AsyncStream<StreamingTranscriptionEvent>.Continuation!
-        transcriptionEvents = AsyncStream { continuation = $0 }
-        eventsContinuation = continuation
+    init(vocabulary: @escaping VocabularySource) {
+        self.vocabulary = vocabulary
+        (transcriptionEvents, eventsContinuation) = AsyncStream.makeStream(of: StreamingTranscriptionEvent.self)
     }
 
     deinit {
         forwardingTask?.cancel()
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
     }
 
     func connect(model: any TranscriptionModel, language: String?) async throws {
@@ -37,7 +34,7 @@ final class GeminiStreamingProvider: StreamingTranscriptionProvider {
                 apiKey: apiKey,
                 model: model.name,
                 language: language,
-                customVocabulary: await CustomVocabularyTerms.fetch(from: modelContext, limit: 1_000)
+                customVocabulary: await self.vocabulary(1_000)
             )
         } catch {
             forwardingTask?.cancel()
@@ -67,22 +64,23 @@ final class GeminiStreamingProvider: StreamingTranscriptionProvider {
         forwardingTask?.cancel()
         forwardingTask = nil
         await client.disconnect()
-        eventsContinuation?.finish()
+        eventsContinuation.finish()
     }
 
     private func startEventForwarding() {
-        forwardingTask = Task { [weak self] in
-            guard let self else { return }
-            for await event in self.client.transcriptionEvents {
+        let events = client.transcriptionEvents
+        let continuation = eventsContinuation
+        forwardingTask = Task {
+            for await event in events {
                 switch event {
                 case .sessionStarted:
-                    self.eventsContinuation?.yield(.sessionStarted)
+                    continuation.yield(.sessionStarted)
                 case .partial(let text):
-                    self.eventsContinuation?.yield(.partial(text: text))
+                    continuation.yield(.partial(text: text))
                 case .committed(let text):
-                    self.eventsContinuation?.yield(.committed(text: text))
+                    continuation.yield(.committed(text: text))
                 case .error(let message):
-                    self.eventsContinuation?.yield(.error(StreamingTranscriptionError.serverError(message)))
+                    continuation.yield(.error(StreamingTranscriptionError.serverError(message)))
                 }
             }
         }
@@ -100,7 +98,7 @@ final class GeminiStreamingProvider: StreamingTranscriptionProvider {
         case .timeout:
             return StreamingTranscriptionError.timeout
         default:
-            return StreamingTranscriptionError.serverError(llmError.localizedDescription ?? "Unknown error")
+            return StreamingTranscriptionError.serverError(llmError.localizedDescription)
         }
     }
 }

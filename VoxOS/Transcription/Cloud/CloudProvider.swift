@@ -13,7 +13,7 @@ protocol CloudProvider: Sendable {
     func transcribe(
         audioData: Data, fileName: String, apiKey: String, model: String, language: String?, customVocabulary: [String]
     ) async throws -> String
-    func makeStreamingProvider(modelContext: ModelContext) -> (any StreamingTranscriptionProvider)?
+    func makeStreamingProvider(vocabulary: @escaping VocabularySource) -> (any StreamingTranscriptionProvider)?
     func verifyAPIKey(_ key: String) async -> (isValid: Bool, errorMessage: String?)
 }
 

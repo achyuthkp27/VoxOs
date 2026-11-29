@@ -1,7 +1,7 @@
 import Foundation
 
 /// Events emitted by a streaming transcription provider
-enum StreamingTranscriptionEvent {
+enum StreamingTranscriptionEvent: Sendable {
     case sessionStarted
     case partial(text: String)
     case committed(text: String)
@@ -9,7 +9,7 @@ enum StreamingTranscriptionEvent {
 }
 
 /// Tells the shared streaming layer how a provider wants to finish the recording.
-enum StreamingStopDisposition {
+enum StreamingStopDisposition: Sendable {
     case finalizeStreaming
     case useBatchFallback
 }
@@ -41,8 +41,12 @@ enum StreamingTranscriptionError: LocalizedError {
     }
 }
 
+/// The user's Dictionary words, up to `limit` (nil for all). Read on the main actor, where the
+/// model context lives.
+typealias VocabularySource = @MainActor @Sendable (_ limit: Int?) -> [String]
+
 /// Protocol for streaming transcription providers.
-protocol StreamingTranscriptionProvider: AnyObject {
+protocol StreamingTranscriptionProvider: AnyObject, Sendable {
     /// Provider-specific decision made when the user stops recording.
     var stopDisposition: StreamingStopDisposition { get }
 
