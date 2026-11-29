@@ -144,7 +144,8 @@ final class OnboardingPermissionController {
             return
         }
 
-        AVCaptureDevice.requestAccess(for: .audio) { _ in
+        AVCaptureDevice.requestAccess(for: .audio) { [weak self] _ in
+            guard let self else { return }
             Task { @MainActor [weak self] in
                 self?.refreshPermissionStatuses()
                 self?.startPollingPermissionStatus()

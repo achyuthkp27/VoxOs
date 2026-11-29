@@ -81,7 +81,8 @@ final class DashboardStatsSnapshotStore: @unchecked Sendable {
     func saveSummary(_ summary: DashboardStatsSummary) -> Metadata {
         let snapshotURL = snapshotURL
         let logger = logger
-        let userDefaults = userDefaults
+        // UserDefaults is thread-safe; the save below runs off the main thread.
+        nonisolated(unsafe) let userDefaults = userDefaults
         let metadata = Metadata(
             version: Self.currentVersion,
             generatedAt: Date(),

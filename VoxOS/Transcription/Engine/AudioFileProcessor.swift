@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 import os
 
-class AudioProcessor {
+final class AudioProcessor: Sendable {
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "AudioProcessor")
 
     struct AudioFormat {
@@ -121,7 +121,7 @@ class AudioProcessor {
                     }
                 )
 
-                if let error = error {
+                if error != nil {
                     throw AudioProcessingError.conversionFailed
                 }
 

@@ -8,7 +8,7 @@ import os
 
 /// Transcription service that leverages the new SpeechAnalyzer / SpeechTranscriber API available on macOS 26 (Tahoe).
 /// Falls back with an unsupported-provider error on earlier OS versions so the application can gracefully degrade.
-class NativeAppleTranscriptionService: TranscriptionService {
+final class NativeAppleTranscriptionService: TranscriptionService {
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "NativeAppleTranscriptionService")
 
     enum ServiceError: Error, LocalizedError {
@@ -107,9 +107,10 @@ class NativeAppleTranscriptionService: TranscriptionService {
 
             let modules: [any SpeechModule] = [assetContext.transcriber]
             let analyzer = SpeechAnalyzer(modules: modules)
+            let transcriber = assetContext.transcriber
             let resultTask = Task<String, Error> {
                 var transcript = ""
-                for try await result in assetContext.transcriber.results {
+                for try await result in transcriber.results {
                     transcript += String(result.text.characters)
                 }
                 return transcript

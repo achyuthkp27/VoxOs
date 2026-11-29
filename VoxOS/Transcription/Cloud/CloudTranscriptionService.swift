@@ -38,9 +38,9 @@ enum CloudTranscriptionError: Error, LocalizedError {
     }
 }
 
-class CloudTranscriptionService: TranscriptionService {
+final class CloudTranscriptionService: TranscriptionService {
     private let vocabulary: VocabularySource
-    private lazy var openAICompatibleService = OpenAICompatibleTranscriptionService()
+    private let openAICompatibleService = OpenAICompatibleTranscriptionService()
 
     init(vocabulary: @escaping VocabularySource) {
         self.vocabulary = vocabulary

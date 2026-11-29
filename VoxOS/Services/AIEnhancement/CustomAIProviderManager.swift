@@ -42,6 +42,7 @@ struct CustomAIProviderConfig: Identifiable, Codable, Hashable {
     }
 }
 
+@MainActor
 final class CustomAIProviderManager: ObservableObject {
     static let shared = CustomAIProviderManager()
 

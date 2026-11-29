@@ -190,7 +190,8 @@ enum ShellCommandEnvironment {
     }
 }
 
-private final class ShellCommandDataBuffer {
+/// `data` is guarded by `lock`.
+private final class ShellCommandDataBuffer: @unchecked Sendable {
     private let lock = NSLock()
     private var data = Data()
 

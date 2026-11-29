@@ -45,7 +45,7 @@ enum ShortcutMigration {
             migrateLegacyKeyboardShortcut(for: action)
         }
 
-        for config in ModeManager.shared.configurations {
+        for config in ModeManager.currentConfigurations {
             migrateLegacyKeyboardShortcut(for: .mode(config.id))
         }
 

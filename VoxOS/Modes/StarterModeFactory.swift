@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 
+@MainActor
 enum StarterModeFactory {
     static let defaultTranscriptionModelName = "parakeet-ultra-0.6b"
 
@@ -81,7 +82,7 @@ enum StarterModeFactory {
 
     /// The groups with the email template's installed apps filled into its app-less group, or
     /// `nil` when there is nothing to add.
-    static func emailTriggerGroupsAddingApps(
+    nonisolated static func emailTriggerGroupsAddingApps(
         to groups: [ModeTriggerGroup],
         installedApps: [InstalledAppInfo],
         existingAppBundleIds: Set<String>,
@@ -107,7 +108,7 @@ enum StarterModeFactory {
         return groups
     }
 
-    private static let emailTriggerTemplateId = "email"
+    nonisolated private static let emailTriggerTemplateId = "email"
 
     static func isInstalled(kind: StarterModeKind) -> Bool {
         guard let template = StarterModeCatalog.templates.first(where: { $0.kind == kind }) else {

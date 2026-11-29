@@ -1,5 +1,6 @@
 import AVFoundation
 import OSLog
+import SwiftData
 import SwiftUI
 
 private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "AudioPlayerView")

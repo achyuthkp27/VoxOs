@@ -19,7 +19,7 @@ final class TranscriptionDelivery {
     struct Actions {
         let setState: (RecordingState) -> Void
         let dismiss: () async -> Void
-        let sendFollowUp: (String, Transcription) async -> Void
+        let sendFollowUp: @MainActor (String, Transcription) async -> Void
         let showResponse: (String, String?) async -> Void
         let failResponse: (String) async -> Void
     }

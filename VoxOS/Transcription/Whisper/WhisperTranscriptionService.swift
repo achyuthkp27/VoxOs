@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 import os
 
-class WhisperTranscriptionService: TranscriptionService {
+actor WhisperTranscriptionService: TranscriptionService {
 
     private var whisperContext: WhisperContext?
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "WhisperTranscriptionService")

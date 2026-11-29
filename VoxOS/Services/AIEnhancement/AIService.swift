@@ -57,6 +57,7 @@ enum AIProvider: String, CaseIterable {
         }
     }
 
+    @MainActor
     var defaultModel: String {
         switch self {
         case .cerebras:
@@ -94,6 +95,7 @@ enum AIProvider: String, CaseIterable {
         }
     }
 
+    @MainActor
     var availableModels: [String] {
         switch self {
         case .cerebras:

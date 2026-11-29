@@ -363,9 +363,12 @@ final class WindowSwitcher: ObservableObject {
                     configuration.height = max(1, Int(fit.height))
                     configuration.showsCursor = false
                     let id = target.windowID
+                    // Built for this child task alone and not touched here again.
+                    nonisolated(unsafe) let taskFilter = filter
+                    nonisolated(unsafe) let taskConfiguration = configuration
                     group.addTask {
                         let image = try? await SCScreenshotManager.captureImage(
-                            contentFilter: filter, configuration: configuration)
+                            contentFilter: taskFilter, configuration: taskConfiguration)
                         return (id, image)
                     }
                 }

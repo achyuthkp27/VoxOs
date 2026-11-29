@@ -1,6 +1,7 @@
 import Foundation
 import os
 
+@MainActor
 class CustomCloudModelManager: ObservableObject {
     static let shared = CustomCloudModelManager()
 

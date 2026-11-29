@@ -329,6 +329,7 @@ struct ModelProviderIcon: View {
     }
 }
 
+@MainActor
 private struct ModelProviderIdentity {
     let providerName: String
     let descriptor: ProviderDescriptor

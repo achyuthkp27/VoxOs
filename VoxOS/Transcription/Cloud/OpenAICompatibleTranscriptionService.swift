@@ -1,6 +1,6 @@
 import Foundation
 
-class OpenAICompatibleTranscriptionService {
+final class OpenAICompatibleTranscriptionService: Sendable {
     /// `audioData` is the file CloudTranscriptionService has already read; taking it avoids a
     /// second read of the recording just to build the multipart body.
     func transcribe(

@@ -110,7 +110,7 @@ enum ShortcutValidator {
             ShortcutAction.legacyKeyboardShortcutActions
             + ShortcutAction.globalUtilityActions
             + [.agentDoubleTap, .dictateAndSend]
-            + ModeManager.shared.configurations.map { ShortcutAction.mode($0.id) }
+            + ModeManager.currentConfigurations.map { ShortcutAction.mode($0.id) }
 
         return actions.filter { seenActions.insert($0).inserted }
     }

@@ -65,6 +65,7 @@ struct ModeFormWarmupSnapshot {
         aiModelsByProvider[provider] ?? []
     }
 
+    @MainActor
     func selectedModel(for provider: AIProvider) -> String {
         selectedAIModelsByProvider[provider] ?? provider.defaultModel
     }

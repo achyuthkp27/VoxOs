@@ -2,6 +2,8 @@ import Foundation
 
 enum TranscriptionModelRegistry {
 
+    /// Built-in models plus the user's custom cloud models, which live on the main actor.
+    @MainActor
     static var models: [any TranscriptionModel] {
         return predefinedModels + CustomCloudModelManager.shared.customModels
     }

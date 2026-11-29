@@ -117,7 +117,7 @@ enum ShortcutAction: Hashable {
         case .dictateAndSend:
             return String(localized: "Dictate and Send")
         case .mode(let id):
-            if let config = ModeManager.shared.getConfiguration(with: id) {
+            if let config = ModeManager.currentConfigurations.first(where: { $0.id == id }) {
                 return String(format: String(localized: "%@ Mode"), config.name)
             }
 

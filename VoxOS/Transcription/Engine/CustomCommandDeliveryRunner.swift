@@ -277,7 +277,8 @@ enum CustomCommandDeliveryRunner {
     }
 }
 
-private final class PipeOutputCollector {
+/// `stopped` is guarded by `stopLock`; the buffer and tracker lock themselves.
+private final class PipeOutputCollector: @unchecked Sendable {
     private let handle: FileHandle
     private let buffer = LockedDataBuffer()
     private let drainTracker = PipeDrainTracker()
@@ -322,7 +323,8 @@ private final class PipeOutputCollector {
     }
 }
 
-private final class PipeDrainTracker {
+/// `didFinish` is guarded by `lock`.
+private final class PipeDrainTracker: @unchecked Sendable {
     private let lock = NSLock()
     private let group = DispatchGroup()
     private var didFinish = false
@@ -345,7 +347,8 @@ private final class PipeDrainTracker {
     }
 }
 
-private final class LockedDataBuffer {
+/// `data` is guarded by `lock`.
+private final class LockedDataBuffer: @unchecked Sendable {
     private let lock = NSLock()
     private var data = Data()
 

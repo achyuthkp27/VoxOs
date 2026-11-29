@@ -474,7 +474,7 @@ final class FocusBlurSheet: NSPanel {
     }
 
     @MainActor
-    func fadeOut(then done: (() -> Void)?) {
+    func fadeOut(then done: (@MainActor @Sendable () -> Void)?) {
         guard shown else {
             done?()
             return

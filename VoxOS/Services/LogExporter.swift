@@ -1,7 +1,7 @@
 import Foundation
 import OSLog
 
-final class LogExporter {
+final class LogExporter: Sendable {
     static let shared = LogExporter()
 
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "LogExporter")
@@ -9,7 +9,7 @@ final class LogExporter {
     private let maxSessionsToKeep = 3
     private let sessionsKey = "logExporter.sessionStartDates.v1"
 
-    private(set) var sessionStartDates: [Date] = []
+    let sessionStartDates: [Date]
 
     private init() {
         var loadedDates: [Date] = []
@@ -19,8 +19,7 @@ final class LogExporter {
             loadedDates = dates
         }
 
-        sessionStartDates = [Date()] + loadedDates
-        sessionStartDates = Array(sessionStartDates.prefix(maxSessionsToKeep))
+        sessionStartDates = Array(([Date()] + loadedDates).prefix(maxSessionsToKeep))
         saveSessions()
 
         logger.notice("🎙️ LogExporter initialized, \(self.sessionStartDates.count, privacy: .public) session(s) tracked")

@@ -1,5 +1,6 @@
 import Foundation
 
+@MainActor
 struct ModeConfigDraft {
     var id: UUID
     var name: String

@@ -1,6 +1,7 @@
+import SwiftData
 import SwiftUI
 
-/// The Settings page: general behavior, appearance and language, backup and diagnostics.
+/// The Settings page: general behavior, appearance, backup and diagnostics.
 struct GeneralSettingsPage: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var updaterViewModel: UpdaterViewModel

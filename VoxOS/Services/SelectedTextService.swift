@@ -1,13 +1,13 @@
 import ApplicationServices
 import Foundation
-import SelectedTextKit
+// SelectedTextKit predates Sendable annotations; its manager is used from the main actor only.
+@preconcurrency import SelectedTextKit
 import os
 
 @MainActor
 final class SelectedTextService {
     private static let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "SelectedTextService")
-    private static let textManager = SelectedTextManager.shared
-    private static let selectedTextStrategies: [TextStrategy] = [
+    nonisolated private static let selectedTextStrategies: [TextStrategy] = [
         .accessibility,
         .menuAction,
         .appleScript,
@@ -31,13 +31,18 @@ final class SelectedTextService {
             return normalized(terminalSelection)
         }
 
-        let strategies = allowClipboardCopy ? selectedTextStrategies + [.shortcut] : selectedTextStrategies
         do {
-            return normalized(try await textManager.getSelectedText(strategies: strategies))
+            return normalized(try await Self.readSelection(allowClipboardCopy: allowClipboardCopy))
         } catch {
             logger.debug("SelectedTextKit failed to capture selected text: \(error, privacy: .public)")
             return nil
         }
+    }
+
+    /// Asks SelectedTextKit off the main actor; its strategies are built here so none cross over.
+    nonisolated private static func readSelection(allowClipboardCopy: Bool) async throws -> String? {
+        let strategies = allowClipboardCopy ? selectedTextStrategies + [.shortcut] : selectedTextStrategies
+        return try await SelectedTextManager.shared.getSelectedText(strategies: strategies)
     }
 
     private static func normalized(_ text: String?) -> String? {
