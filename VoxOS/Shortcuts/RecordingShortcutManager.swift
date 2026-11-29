@@ -50,7 +50,8 @@ class RecordingShortcutManager: ObservableObject {
     private var recorderUIManager: RecorderUIManager
     private var recorderPanelShortcutManager: RecorderPanelShortcutManager
     private let modeShortcutManager: ModeShortcutManager
-    private var shortcutChangeObserver: NSObjectProtocol?
+    /// Written on the main actor; deinit reads it once nothing else holds self.
+    nonisolated(unsafe) private var shortcutChangeObserver: NSObjectProtocol?
     private var notchAgentObserver: NSObjectProtocol?
 
     /// A long press on the notch asks the Agent, as ⌃⌃ does.
@@ -66,7 +67,8 @@ class RecordingShortcutManager: ObservableObject {
     }
 
     // Middle-click event monitoring
-    private var middleClickMonitors: [Any?] = []
+    /// Written on the main actor; deinit reads it once nothing else holds self.
+    nonisolated(unsafe) private var middleClickMonitors: [Any?] = []
     private var middleClickTask: Task<Void, Never>?
 
     enum Mode: String, CaseIterable {
@@ -597,7 +599,8 @@ class RecordingShortcutManager: ObservableObject {
         // `MainActor.assumeIsolated` traps there. The monitor is not actor-isolated, and the
         // NSEvent monitors are removed on main.
         ShortcutMonitor.shared.unregister(owner: .recording)
-        let monitors = middleClickMonitors
+        // Opaque NSEvent monitor tokens, only handed back to NSEvent on main.
+        nonisolated(unsafe) let monitors = middleClickMonitors
         middleClickTask?.cancel()
         DispatchQueue.main.async {
             for monitor in monitors {

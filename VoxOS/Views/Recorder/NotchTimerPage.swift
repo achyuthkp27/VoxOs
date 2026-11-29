@@ -36,15 +36,15 @@ struct NotchTimerPage: View {
 
     static let buttonSize: CGFloat = 34
     /// The face's round buttons.
-    static let faceButtonSize: CGFloat = 52
+    nonisolated static let faceButtonSize: CGFloat = 52
 
     /// The card's height on this page: one row, the buttons and the time.
-    static var cardHeight: CGFloat {
+    nonisolated static var cardHeight: CGFloat {
         NotchHome.Card.top + faceButtonSize + 14 + NotchHome.Card.bottom
     }
 
     /// With the settings shown: a title, the tabs and four rows.
-    static var settingsHeight: CGFloat {
+    nonisolated static var settingsHeight: CGFloat {
         NotchHome.Card.top + 30 + 8 + 28 + 8 + 4 * 26 + NotchHome.Card.bottom + 6
     }
 

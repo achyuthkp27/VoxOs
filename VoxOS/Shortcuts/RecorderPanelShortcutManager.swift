@@ -6,7 +6,8 @@ import Foundation
 final class RecorderPanelShortcutManager: ObservableObject {
     private var recorderUIManager: RecorderUIManager
     private var visibilityTask: Task<Void, Never>?
-    private var shortcutChangeObserver: NSObjectProtocol?
+    /// Written on the main actor; deinit reads it once nothing else holds self.
+    nonisolated(unsafe) private var shortcutChangeObserver: NSObjectProtocol?
 
     // Double-tap Escape handling
     private var firstEscapePressTime: Date? = nil

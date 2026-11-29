@@ -6,7 +6,8 @@ class ModeShortcutManager {
     private static let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "Shortcuts")
     private let modeProvider: @MainActor () -> RecordingShortcutManager.Mode
     private let shortcutModeHandler: RecordingShortcutModeHandler
-    private var shortcutChangeObserver: NSObjectProtocol?
+    /// Written on the main actor; deinit reads it once nothing else holds self.
+    nonisolated(unsafe) private var shortcutChangeObserver: NSObjectProtocol?
     private var pendingRefresh: Task<Void, Never>?
 
     init(
@@ -30,7 +31,7 @@ class ModeShortcutManager {
                 return
             }
 
-            self?.scheduleRefresh()
+            MainActor.assumeIsolated { self?.scheduleRefresh() }
         }
 
         NotificationCenter.default.addObserver(

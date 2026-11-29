@@ -12,21 +12,21 @@ struct NotchTodayPage: View {
     /// Told how tall the list is, so the card can fit it.
     var onListHeight: (CGFloat) -> Void = { _ in }
 
-    static let stripHeight: CGFloat = 52
+    nonisolated static let stripHeight: CGFloat = 52
     /// The rule under the strip, with its space above and below.
-    static let ruleSpace: CGFloat = 19
+    nonisolated static let ruleSpace: CGFloat = 19
     /// The width of the time column, where events start and reminders are due.
     static let timeWidth: CGFloat = 52
     /// The width of the column holding each event's bar and each reminder's ring.
     static let markWidth: CGFloat = 15
 
     /// The list at its shortest, a single line…
-    static var minimumListHeight: CGFloat { 30 }
+    nonisolated static var minimumListHeight: CGFloat { 30 }
     /// …and at its tallest; past that it scrolls.
-    static var maximumListHeight: CGFloat { 196 }
+    nonisolated static var maximumListHeight: CGFloat { 196 }
 
     /// The card's height on this page: the strip, and the list under it, fitted to what it holds.
-    static func cardHeight(list: CGFloat) -> CGFloat {
+    nonisolated static func cardHeight(list: CGFloat) -> CGFloat {
         let fitted = min(max(list, minimumListHeight), maximumListHeight)
         return NotchHome.Card.top + 4 + stripHeight + ruleSpace + fitted + NotchHome.Card.bottom + 6
     }

@@ -80,11 +80,11 @@ struct NotchHomeNavBar: View {
     let onSelect: (NotchHomePage) -> Void
     @ObservedObject var timers: NotchTimers
 
-    static let height: CGFloat = 34
+    nonisolated static let height: CGFloat = 34
     /// Between the card's bottom edge and the bar.
-    static let gap: CGFloat = 10
+    nonisolated static let gap: CGFloat = 10
     /// The room the bar takes under the card, with a little for its shadow.
-    static var space: CGFloat { gap + height + 8 }
+    nonisolated static var space: CGFloat { gap + height + 8 }
 
     private var barPages: [NotchHomePage] { pages.filter { $0 != .timer } }
 

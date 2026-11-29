@@ -32,7 +32,7 @@ struct NotchSoundPage: View {
     }
 
     /// Tall enough for three app rows.
-    static var cardHeight: CGFloat { NotchWeatherPage.cardHeight }
+    nonisolated static var cardHeight: CGFloat { NotchWeatherPage.cardHeight }
 
     @ObservedObject var mixer: NotchMixer
     @ObservedObject var keepAwake: NotchKeepAwake

@@ -40,7 +40,7 @@ struct NotchWeatherPage: View {
     }
 
     /// The card's height on this page: everything above, at its fixed size, whatever came back.
-    static var cardHeight: CGFloat {
+    nonisolated static var cardHeight: CGFloat {
         let insets: CGFloat = NotchHome.Card.top + 4 + NotchHome.Card.bottom + 6
         let top: CGFloat = Layout.headerHeight + Layout.headerSpacing + Layout.currentHeight
         let middle: CGFloat = Layout.sectionSpacing + Layout.readingsHeight + Layout.sectionSpacing

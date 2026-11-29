@@ -8,7 +8,7 @@ struct NotchNotesPage: View {
     @ObservedObject var notes: NotchNotes
     @FocusState private var searchFocused: Bool
 
-    static var cardHeight: CGFloat { 300 }
+    nonisolated static var cardHeight: CGFloat { 300 }
 
     var body: some View {
         Group {
@@ -735,8 +735,9 @@ private struct NotchNoteTextEditor: NSViewRepresentable {
         private var pending: Task<Void, Never>?
         private var dirty = false
 
-        private var outsideWatch: NSObjectProtocol?
-        private var flushWatch: NSObjectProtocol?
+        // Written on the main actor; deinit reads them once nothing else holds self.
+        nonisolated(unsafe) private var outsideWatch: NSObjectProtocol?
+        nonisolated(unsafe) private var flushWatch: NSObjectProtocol?
 
         init(note: UUID, notes: NotchNotes, controller: NotchNoteEditorController) {
             self.note = note

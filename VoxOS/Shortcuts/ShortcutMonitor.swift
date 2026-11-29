@@ -29,9 +29,9 @@ final class ShortcutMonitor: @unchecked Sendable {
 
     private struct Registration {
         var interruptibleActions: Set<ShortcutAction>
-        var onKeyDown: @MainActor (ShortcutAction, TimeInterval) -> Void
-        var onKeyUp: @MainActor (ShortcutAction, TimeInterval) -> Void
-        var onShortcutInterrupted: (@MainActor (ShortcutAction, TimeInterval) -> Void)?
+        var onKeyDown: @MainActor @Sendable (ShortcutAction, TimeInterval) -> Void
+        var onKeyUp: @MainActor @Sendable (ShortcutAction, TimeInterval) -> Void
+        var onShortcutInterrupted: (@MainActor @Sendable (ShortcutAction, TimeInterval) -> Void)?
     }
 
     private var shortcuts: [ShortcutAction: ShortcutState] = [:]
@@ -76,7 +76,7 @@ final class ShortcutMonitor: @unchecked Sendable {
     /// Fires whenever the tap is actually torn down, so a test can prove that re-registering an
     /// owner leaves a live tap alone instead of rebuilding it.
     var onEventTapTeardown: (() -> Void)?
-    var retryScheduler: (TimeInterval, @escaping () -> Void) -> Void = { delay, work in
+    var retryScheduler: (TimeInterval, @escaping @Sendable () -> Void) -> Void = { delay, work in
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
@@ -122,9 +122,9 @@ final class ShortcutMonitor: @unchecked Sendable {
         owner: Owner,
         shortcuts: [ShortcutAction: Shortcut],
         interruptibleActions: Set<ShortcutAction> = [],
-        onKeyDown: @escaping @MainActor (ShortcutAction, TimeInterval) -> Void,
-        onKeyUp: @escaping @MainActor (ShortcutAction, TimeInterval) -> Void,
-        onShortcutInterrupted: (@MainActor (ShortcutAction, TimeInterval) -> Void)? = nil
+        onKeyDown: @escaping @MainActor @Sendable (ShortcutAction, TimeInterval) -> Void,
+        onKeyUp: @escaping @MainActor @Sendable (ShortcutAction, TimeInterval) -> Void,
+        onShortcutInterrupted: (@MainActor @Sendable (ShortcutAction, TimeInterval) -> Void)? = nil
     ) {
         stateLock.withLock {
             // A settings change (or the launch-time refresh burst) can land while a shortcut is
@@ -300,8 +300,8 @@ final class ShortcutMonitor: @unchecked Sendable {
     func configureForTesting(
         shortcuts: [ShortcutAction: Shortcut],
         interruptibleActions: Set<ShortcutAction> = [],
-        onKeyDown: @escaping @MainActor (ShortcutAction, TimeInterval) -> Void,
-        onKeyUp: @escaping @MainActor (ShortcutAction, TimeInterval) -> Void
+        onKeyDown: @escaping @MainActor @Sendable (ShortcutAction, TimeInterval) -> Void,
+        onKeyUp: @escaping @MainActor @Sendable (ShortcutAction, TimeInterval) -> Void
     ) {
         teardownTap()
         stateLock.withLock {
@@ -385,6 +385,9 @@ final class ShortcutMonitor: @unchecked Sendable {
 
         // Spin up the thread that owns the tap's run loop and wait for it to exist, so a
         // keystroke arriving immediately after start() has somewhere to be delivered.
+        // The port and source are handed to that thread; teardown reaches them under `stateLock`.
+        nonisolated(unsafe) let tapPort = eventTap
+        nonisolated(unsafe) let tapSource = source
         let thread = Thread { [weak self] in
             guard let self else { return }
 
@@ -399,10 +402,10 @@ final class ShortcutMonitor: @unchecked Sendable {
             // dead thread's loop and leak the live one.
             guard isCurrentGeneration, !Thread.current.isCancelled else { return }
 
-            CFRunLoopAddSource(runLoop, source, .commonModes)
+            CFRunLoopAddSource(runLoop, tapSource, .commonModes)
             // Last statement before the loop: nothing may sit between enabling the tap and
             // actually draining its port.
-            CGEvent.tapEnable(tap: eventTap, enable: true)
+            CGEvent.tapEnable(tap: tapPort, enable: true)
             // Blocks until an event arrives or teardown calls CFRunLoopStop. The tap's source
             // keeps the loop alive, so this sleeps rather than polling — an earlier version ran
             // with a 0.5s timeout, which woke this thread twice a second for the life of the app
