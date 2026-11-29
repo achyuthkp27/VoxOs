@@ -43,7 +43,7 @@ class AudioDeviceManager: ObservableObject {
     /// Priority Order is switched off. It has its own key because `selectedAudioDeviceUID` is the
     /// custom-device hint, which choosing System Default deliberately keeps so that a replugged
     /// microphone is found again; that hint therefore cannot record "System Default".
-    static let singleMicrophoneSourceKey = "SingleMicrophoneSource"
+    nonisolated static let singleMicrophoneSourceKey = "SingleMicrophoneSource"
 
     init() {
         loadPrioritizedDevices()

@@ -632,7 +632,7 @@ enum AgentTools {
             let contact = s("contact")
             let limit = i("limit", 20)
             return await Task.detached(priority: .userInitiated) {
-                AgentMessages.recent(contact: contact, limit: limit)
+                AgentJSON.sendable(AgentMessages.recent(contact: contact, limit: limit))
             }.value
 
         default:

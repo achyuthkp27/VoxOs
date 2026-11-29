@@ -114,7 +114,7 @@ private final class PrivacyWatcher: @unchecked Sendable {
     }
 
     private let queue = DispatchQueue(label: "com.achyuthkp.voxos.privacy")
-    private var onReading: ((Reading) -> Void)?
+    private var onReading: (@Sendable (Reading) -> Void)?
     private var systemListeners: [(AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
     private var processListeners: [AudioObjectID: AudioObjectPropertyListenerBlock] = [:]
     private var inputListeners: [(AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
@@ -129,7 +129,7 @@ private final class PrivacyWatcher: @unchecked Sendable {
 
     private static let system = AudioObjectID(kAudioObjectSystemObject)
 
-    func start(onReading: @escaping (Reading) -> Void) {
+    func start(onReading: @escaping @Sendable (Reading) -> Void) {
         queue.async { [self] in
             self.onReading = onReading
             listenToSystem(kAudioHardwarePropertyDefaultInputDevice) { [weak self] in self?.inputChanged() }

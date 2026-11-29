@@ -128,8 +128,8 @@ final class AgentAutoSend {
         }
     }
 
-    static let enabledKey = "AgentAutoSendEnabled"
-    static let pauseKey = "AgentAutoSendPause"
+    nonisolated static let enabledKey = "AgentAutoSendEnabled"
+    nonisolated static let pauseKey = "AgentAutoSendPause"
 
     static var isEnabled: Bool {
         UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true

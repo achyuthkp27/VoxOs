@@ -9,8 +9,9 @@ extension Recorder {
             object: nil,
             queue: .main
         ) { [weak self] notification in
+            guard let request = notification.object as? RecordingDeviceChangeRequest else { return }
             Task {
-                await self?.handleRecordingDeviceChange(notification)
+                await self?.handleRecordingDeviceChange(request)
             }
         }
     }
@@ -56,8 +57,7 @@ extension Recorder {
         )
     }
 
-    private func handleRecordingDeviceChange(_ notification: Notification) async {
-        guard let request = notification.object as? RecordingDeviceChangeRequest else { return }
+    private func handleRecordingDeviceChange(_ request: RecordingDeviceChangeRequest) async {
         guard let fallbackDeviceID = request.fallbackDeviceID else {
             deviceManager.recordingDeviceChangeFinished()
             showNoFallbackNotification(reason: request.reason)

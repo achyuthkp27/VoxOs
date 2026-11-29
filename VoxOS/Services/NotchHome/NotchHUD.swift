@@ -210,9 +210,12 @@ final class MediaKeyTap: @unchecked Sendable {
             self.port = port
             self.onKey = onKey
         }
+        // The port and source are handed to the tap thread, which owns them from here.
+        nonisolated(unsafe) let tapPort = port
+        nonisolated(unsafe) let tapSource = source
         let thread = Thread {
-            CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
-            CGEvent.tapEnable(tap: port, enable: true)
+            CFRunLoopAddSource(CFRunLoopGetCurrent(), tapSource, .commonModes)
+            CGEvent.tapEnable(tap: tapPort, enable: true)
             while true {
                 let result = CFRunLoopRunInMode(.defaultMode, .greatestFiniteMagnitude, false)
                 if result == .finished || result == .stopped { break }
@@ -340,7 +343,8 @@ enum DisplayBrightness {
     private typealias SetBrightness = @convention(c) (CGDirectDisplayID, Float) -> Int32
     private typealias CanChangeBrightness = @convention(c) (CGDirectDisplayID) -> Bool
 
-    private static let library = dlopen(
+    /// Opened once and only read.
+    nonisolated(unsafe) private static let library = dlopen(
         "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY)
     private static let getter = symbol("DisplayServicesGetBrightness", as: GetBrightness.self)
     private static let setter = symbol("DisplayServicesSetBrightness", as: SetBrightness.self)

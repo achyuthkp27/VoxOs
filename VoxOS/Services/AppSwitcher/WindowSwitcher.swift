@@ -58,7 +58,7 @@ final class WindowSwitcher: ObservableObject {
         UserDefaults.standard.object(forKey: DefaultsKeys.windowSwitcherEnabled) as? Bool ?? true
     }
     /// Columns at most; fewer windows take fewer.
-    static let maxColumns = 5
+    nonisolated static let maxColumns = 5
     /// The largest thumbnail, in points.
     static let thumbnailSize = CGSize(width: 200, height: 124)
 

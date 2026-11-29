@@ -146,7 +146,8 @@ final class NotchDeviceAlerts: ObservableObject {
         }
         // A headset that was already connected (AirPods moving over from the phone) gets its
         // battery here, as on connecting.
-        bluetooth.battery(named: device.name) { battery in
+        bluetooth.battery(named: device.name) { [weak self] battery in
+            guard let self else { return }
             Task { @MainActor [weak self] in
                 self?.post(
                     key: key, symbol: symbol, title: device.name,
@@ -267,9 +268,9 @@ private final class BluetoothWatcher: NSObject, @unchecked Sendable {
     private var connectNotification: IOBluetoothUserNotification?
     private var disconnectNotifications: [String: IOBluetoothUserNotification] = [:]
     private var registered = Date.distantFuture
-    private var onEvent: ((Event) -> Void)?
+    private var onEvent: (@Sendable (Event) -> Void)?
 
-    func start(onEvent: @escaping (Event) -> Void) {
+    func start(onEvent: @escaping @Sendable (Event) -> Void) {
         queue.async { [self] in
             self.onEvent = onEvent
             registered = Date()
@@ -299,6 +300,8 @@ private final class BluetoothWatcher: NSObject, @unchecked Sendable {
     }
 
     @objc private func connected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        // Read only on the Bluetooth queue from here on.
+        nonisolated(unsafe) let device = device
         queue.async { [self] in
             guard let address = device.addressString, let name = device.name, !name.isEmpty else { return }
             if disconnectNotifications[address] == nil {
@@ -312,6 +315,8 @@ private final class BluetoothWatcher: NSObject, @unchecked Sendable {
     }
 
     @objc private func disconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
+        // Read only on the Bluetooth queue from here on.
+        nonisolated(unsafe) let device = device
         queue.async { [self] in
             guard let address = device.addressString, let name = device.name, !name.isEmpty else { return }
             disconnectNotifications.removeValue(forKey: address)?.unregister()

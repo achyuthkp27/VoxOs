@@ -101,6 +101,7 @@ class LastTranscriptionService: ObservableObject {
         }
     }
 
+    @MainActor
     static func retryLastTranscription(
         from modelContext: ModelContext, transcriptionModelManager: TranscriptionModelManager,
         serviceRegistry: TranscriptionServiceRegistry, enhancementService: AIEnhancementService?
@@ -146,7 +147,7 @@ class LastTranscriptionService: ObservableObject {
                 let textToCopy =
                     result.enhancementFailure == nil && newTranscription.enhancedText?.isEmpty == false
                     ? newTranscription.enhancedText! : newTranscription.text
-                ClipboardManager.copyToClipboard(textToCopy)
+                _ = ClipboardManager.copyToClipboard(textToCopy)
 
                 if let enhancementFailure = result.enhancementFailure {
                     NotificationManager.shared.showNotification(

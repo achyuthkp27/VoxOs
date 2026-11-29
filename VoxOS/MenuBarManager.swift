@@ -13,7 +13,8 @@ class MenuBarManager: ObservableObject {
 
     private var modelContainer: ModelContainer?
     private var engine: VoxOSEngine?
-    private var defaultsObserver: NSObjectProtocol?
+    /// Written on the main actor; deinit reads it once nothing else holds self.
+    nonisolated(unsafe) private var defaultsObserver: NSObjectProtocol?
     private var lastKnownMenuBarOnlyActive: Bool
     private var configuredActivationPolicy: NSApplication.ActivationPolicy {
         MenuBarOnlyPreference.isActive ? .accessory : .regular
@@ -38,7 +39,7 @@ class MenuBarManager: ObservableObject {
             object: UserDefaults.standard,
             queue: .main
         ) { [weak self] _ in
-            self?.reconcileIfEffectiveStateChanged()
+            MainActor.assumeIsolated { self?.reconcileIfEffectiveStateChanged() }
         }
     }
 
@@ -98,11 +99,7 @@ class MenuBarManager: ObservableObject {
             }
         }
 
-        if Thread.isMainThread {
-            applyPolicy()
-        } else {
-            DispatchQueue.main.async(execute: applyPolicy)
-        }
+        applyPolicy()
     }
 
     func activateForPresentedWindow() {
@@ -110,11 +107,7 @@ class MenuBarManager: ObservableObject {
             AppPresentationPolicy.activateForUserFacingWindow()
         }
 
-        if Thread.isMainThread {
-            activate()
-        } else {
-            DispatchQueue.main.async(execute: activate)
-        }
+        activate()
     }
 
     func openHistoryWindow() {
@@ -133,10 +126,6 @@ class MenuBarManager: ObservableObject {
             )
         }
 
-        if Thread.isMainThread {
-            openWindow()
-        } else {
-            DispatchQueue.main.async(execute: openWindow)
-        }
+        openWindow()
     }
 }

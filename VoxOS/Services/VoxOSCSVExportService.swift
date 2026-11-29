@@ -5,6 +5,7 @@ import SwiftData
 
 private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "CSVExport")
 
+@MainActor
 class VoxOSCSVExportService {
 
     func exportTranscriptionsToCSV(transcriptions: [Transcription]) {

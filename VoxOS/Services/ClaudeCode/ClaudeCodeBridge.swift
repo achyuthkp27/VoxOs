@@ -169,11 +169,14 @@ final class ClaudeCodeBridge: @unchecked Sendable {
             return
         }
 
+        let finalEvent = event
         Task { @MainActor [weak self] in
-            let id = ClaudeCodeActivity.shared.request(event) { resolution in
-                self?.queue.async { self?.answer(resolution, to: event, on: connection) }
+            let id = ClaudeCodeActivity.shared.request(finalEvent) { [weak self] resolution in
+                guard let self else { return }
+                self.queue.async { self.answer(resolution, to: finalEvent, on: connection) }
             }
-            self?.queue.async { self?.watchForClose(connection, prompt: id) }
+            guard let self else { return }
+            self.queue.async { self.watchForClose(connection, prompt: id) }
         }
     }
 

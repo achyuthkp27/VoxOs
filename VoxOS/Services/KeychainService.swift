@@ -26,7 +26,8 @@ final class KeychainService: Sendable {
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "KeychainService")
     #if LOCAL_BUILD
         private let service = "com.achyuthkp.VoxOS.Local"
-        private let defaults = UserDefaults.standard
+        /// UserDefaults is thread-safe; read through `.standard` so the class stays Sendable.
+        private var defaults: UserDefaults { .standard }
         private let legacyLocalPrefix = "LocalKeychain_"
     #else
         private let service = "com.achyuthkp.VoxOS"

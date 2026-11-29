@@ -17,7 +17,8 @@ enum AgentInputSynth {
 
     @discardableResult
     static func requestAccessibility(prompt: Bool = true) -> Bool {
-        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        // The value of `kAXTrustedCheckOptionPrompt`, which Swift imports as a mutable global.
+        let key = "AXTrustedCheckOptionPrompt"
         return AXIsProcessTrustedWithOptions([key: prompt] as CFDictionary)
     }
 
@@ -94,7 +95,8 @@ enum AgentInputSynth {
 
     // MARK: - Plumbing
 
-    private static let source: CGEventSource? = CGEventSource(stateID: .privateState)
+    /// Created once and only read; Quartz event sources may post from any thread.
+    nonisolated(unsafe) private static let source: CGEventSource? = CGEventSource(stateID: .privateState)
 
     private static func post(_ type: CGEventType, at point: CGPoint, button: CGMouseButton) {
         let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: button)

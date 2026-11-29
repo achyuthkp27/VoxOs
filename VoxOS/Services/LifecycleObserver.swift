@@ -16,8 +16,9 @@ final class LifecycleObserver {
     }
 
     private let events = PassthroughSubject<Event, Never>()
-    private var defaultCenterObservers: [NSObjectProtocol] = []
-    private var workspaceObservers: [NSObjectProtocol] = []
+    /// Written on the main actor; deinit reads them once nothing else holds self.
+    nonisolated(unsafe) private var defaultCenterObservers: [NSObjectProtocol] = []
+    nonisolated(unsafe) private var workspaceObservers: [NSObjectProtocol] = []
 
     private init() {
         observeDefaultCenter(

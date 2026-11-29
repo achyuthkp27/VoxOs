@@ -41,7 +41,8 @@ enum AgentShell {
 
                 // Drain the pipe while the process runs; waiting first would deadlock any
                 // command whose output exceeds the pipe buffer.
-                let collected = NSMutableData()
+                // Guarded by `collectLock`.
+                nonisolated(unsafe) let collected = NSMutableData()
                 let collectLock = NSLock()
                 let drained = DispatchSemaphore(value: 0)
                 pipe.fileHandleForReading.readabilityHandler = { handle in

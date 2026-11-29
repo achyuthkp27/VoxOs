@@ -52,6 +52,7 @@ extension AgentTools {
 
     /// Runs a tool with no control-mode gate. Used for confirmed actions and macro replay.
     static func executeUngated(name: String, args: [String: Any]) async -> [String: Any] {
+        let args = AgentJSON.sendable(args)
         switch name {
         case "mcp_servers":
             return AgentMCP.serversToolResult()

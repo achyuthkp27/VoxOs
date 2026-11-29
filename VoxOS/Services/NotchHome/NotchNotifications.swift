@@ -23,7 +23,7 @@ final class NotchNotifications: ObservableObject {
         let body: String
     }
 
-    static let bundleID = "com.apple.notificationcenterui"
+    nonisolated static let bundleID = "com.apple.notificationcenterui"
     /// How long a banner stays in the notch.
     static let lifetime: TimeInterval = 4
     /// More banners than this at once is Notification Center's open list, not new arrivals.

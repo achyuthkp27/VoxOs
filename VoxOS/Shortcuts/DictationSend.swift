@@ -4,8 +4,8 @@ import Foundation
 /// or once, for the dictation started or finished with fn+⌃.
 @MainActor
 enum DictationSend {
-    static let pressReturnKey = "DictationPressReturnAfterPaste"
-    static let stopWhenQuietKey = "DictationStopWhenQuiet"
+    nonisolated static let pressReturnKey = "DictationPressReturnAfterPaste"
+    nonisolated static let stopWhenQuietKey = "DictationStopWhenQuiet"
     /// People pause more while dictating than while giving a command.
     static let extraDictationPause: TimeInterval = 0.7
     /// A one-off send left over from an abandoned recording must not fire much later.

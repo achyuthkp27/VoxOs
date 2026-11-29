@@ -10,7 +10,8 @@ class Recorder: NSObject, ObservableObject {
     let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "Recorder")
     let deviceManager = AudioDeviceManager.shared
     private var lifecycleCancellable: AnyCancellable?
-    var recordingDeviceChangeObserver: NSObjectProtocol?
+    /// Written on the main actor; deinit reads it once nothing else holds self.
+    nonisolated(unsafe) var recordingDeviceChangeObserver: NSObjectProtocol?
     private let mediaController = MediaController.shared
     private let playbackController = PlaybackController.shared
     /// Dedicated serial queue for hardware setup.

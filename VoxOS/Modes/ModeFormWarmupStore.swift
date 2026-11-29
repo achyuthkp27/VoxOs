@@ -92,8 +92,9 @@ final class ModeFormWarmupStore: ObservableObject {
     private weak var transcriptionModelManager: TranscriptionModelManager?
 
     private var cancellables = Set<AnyCancellable>()
-    private var notificationObservers: [NSObjectProtocol] = []
-    private var pendingSnapshotRefresh: DispatchWorkItem?
+    /// Written on the main actor; deinit reads them once nothing else holds self.
+    nonisolated(unsafe) private var notificationObservers: [NSObjectProtocol] = []
+    nonisolated(unsafe) private var pendingSnapshotRefresh: DispatchWorkItem?
     private var hasSnapshot = false
 
     private init() {}

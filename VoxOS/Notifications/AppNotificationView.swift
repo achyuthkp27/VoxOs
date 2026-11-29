@@ -125,12 +125,15 @@ struct AppNotificationView: View {
         let totalSteps = duration / updateInterval
         let stepDecrement = 1.0 / totalSteps
 
+        // Added to the main run loop below, so it fires on the main actor.
         let progressTimer = Timer(timeInterval: updateInterval, repeats: true) { _ in
-            if progress > 0 {
-                progress = max(0, progress - stepDecrement)
-            } else {
-                timer?.invalidate()
-                timer = nil
+            MainActor.assumeIsolated {
+                if progress > 0 {
+                    progress = max(0, progress - stepDecrement)
+                } else {
+                    timer?.invalidate()
+                    timer = nil
+                }
             }
         }
         RunLoop.main.add(progressTimer, forMode: .common)

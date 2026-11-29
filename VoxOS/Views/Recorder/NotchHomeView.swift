@@ -687,7 +687,7 @@ struct NotchCardDropDelegate: DropDelegate {
         zone?.contains(point) ?? false
     }
 
-    nonisolated static func url(from provider: NSItemProvider) async -> URL? {
+    static func url(from provider: NSItemProvider) async -> URL? {
         await withCheckedContinuation { continuation in
             _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
         }

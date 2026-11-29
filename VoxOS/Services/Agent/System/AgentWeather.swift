@@ -55,7 +55,7 @@ enum AgentWeather {
         if let day = int(current["is_day"]) { out["is_day"] = day == 1 }
         // Minutes until the first quarter hour with rain in the next two hours: 0 is now.
         if let quarters = (json["minutely_15"] as? [String: Any])?["precipitation"] as? [Any] {
-            let amounts = quarters.map { number(["v": $0], "v") ?? 0 }
+            let amounts = quarters.map { number(["v": AgentJSON.sendable(value: $0)], "v") ?? 0 }
             if let first = amounts.firstIndex(where: { $0 >= 0.1 }) { out["rain_in_minutes"] = first * 15 }
         }
 
@@ -108,7 +108,7 @@ enum AgentWeather {
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
             guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                var summary = summarize(json)
+                var summary = summarize(AgentJSON.sendable(json))
             else { return ["error": "unexpected weather response"] }
             for key in ["place", "city", "locality", "name"] {
                 if let place = location[key] as? String, !place.isEmpty {

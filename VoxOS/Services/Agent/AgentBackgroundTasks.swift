@@ -9,7 +9,7 @@ enum AgentRunScope {
 
     /// Tools a background task may not run: they need the user in the loop, or would leave a
     /// pending confirmation for the next foreground request to approve unseen.
-    static func backgroundBlockReason(tool: String, args: AgentResult) -> String? {
+    static func backgroundBlockReason(tool: String, args: [String: Any]) -> String? {
         let sends: Bool = {
             if let flag = args["send"] as? Bool { return flag }
             if let flag = args["send"] as? Int { return flag != 0 }
@@ -37,7 +37,7 @@ enum AgentRunScope {
 }
 
 extension AgentRunScope {
-    fileprivate static func askBeforeActingReason(_ tool: String, _ args: AgentResult) -> String? {
+    fileprivate static func askBeforeActingReason(_ tool: String, _ args: [String: Any]) -> String? {
         guard AgentControlMode.isMutating(tool), AgentControlMode.mode(forTool: tool, args: args) == .askBeforeAction
         else { return nil }
         return "ask-before-acting is on, so background tasks can only look, not act"

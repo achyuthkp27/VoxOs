@@ -16,7 +16,7 @@ enum AgentWindows {
     }
 
     @MainActor
-    static func listApps() -> [[String: Any]] {
+    static func listApps() -> [AgentResult] {
         NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular }
             .compactMap { app in

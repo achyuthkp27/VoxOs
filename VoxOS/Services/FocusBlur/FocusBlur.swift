@@ -484,7 +484,7 @@ final class FocusBlurSheet: NSPanel {
             context.duration = Self.fadeDuration
             animator().alphaValue = 0
         } completionHandler: {
-            done?()
+            MainActor.assumeIsolated { done?() }
         }
     }
 

@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor
 class OllamaService: ObservableObject {
-    static let defaultBaseURL = "http://localhost:11434"
+    nonisolated static let defaultBaseURL = "http://localhost:11434"
 
     // MARK: - Published Properties
     @Published var baseURL: String {

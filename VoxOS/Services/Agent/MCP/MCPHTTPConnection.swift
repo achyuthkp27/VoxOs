@@ -141,9 +141,9 @@ final class MCPHTTPConnection: MCPClient, @unchecked Sendable {
         if contentType.contains("text/event-stream") {
             // URLRequest's timeout is an inactivity timer; a server sending keep-alive comments
             // while wedged would otherwise hold this call open forever.
-            let outcome: Result<[String: Any], Error>? = await mcpRace(seconds: timeout) {
+            let outcome: Result<AgentResult, Error>? = await mcpRace(seconds: timeout) {
                 do {
-                    return .success(try await self.readStream(bytes, awaiting: id))
+                    return .success(AgentJSON.sendable(try await self.readStream(bytes, awaiting: id)))
                 } catch {
                     return .failure(error)
                 }

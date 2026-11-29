@@ -8,7 +8,9 @@ import Foundation
 /// Ported from cursor-voice (MIT) AXTree.
 enum AgentAXTree {
 
-    struct Element {
+    /// `AXUIElement` is an immutable CF reference, and the AX API may be called on it from any
+    /// thread, so an element can be handed between tasks.
+    struct Element: @unchecked Sendable {
         let role: String
         let title: String
         let value: String

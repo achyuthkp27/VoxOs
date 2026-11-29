@@ -100,7 +100,7 @@ func mcpRace<T: Sendable>(seconds: TimeInterval, _ work: @escaping @Sendable () 
     }
 }
 
-final class MCPResumeOnce<T>: @unchecked Sendable {
+final class MCPResumeOnce<T: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<T, Never>?
 

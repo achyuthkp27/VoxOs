@@ -11,7 +11,8 @@ enum AgentLocation {
 }
 
 @MainActor
-private final class LocationFetcher: NSObject, CLLocationManagerDelegate {
+// CLLocationManager calls its delegate on the thread that created it: here, the main actor.
+private final class LocationFetcher: NSObject, @preconcurrency CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var continuation: CheckedContinuation<AgentResult, Never>?
 

@@ -90,10 +90,10 @@ enum AgentWatcher {
 
     static func list() -> AgentResult {
         [
-            "watches": watches.values.map {
+            "watches": watches.values.map { watch -> AgentResult in
                 [
-                    "id": $0.id, "text": $0.text,
-                    "seconds_left": Int($0.timeout - Date().timeIntervalSince($0.startedAt)),
+                    "id": watch.id, "text": watch.text,
+                    "seconds_left": Int(watch.timeout - Date().timeIntervalSince(watch.startedAt)),
                 ]
             }
         ]

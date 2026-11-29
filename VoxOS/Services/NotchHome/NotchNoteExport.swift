@@ -205,6 +205,7 @@ enum NotchNoteExport {
     }
 
     /// A new note in Apple Notes with this one's text and formatting; true once Notes made it.
+    @MainActor
     static func sendToAppleNotes(_ note: NSAttributedString) async -> Bool {
         let body = AgentMusic.escape(html(from: note))
         let script = """

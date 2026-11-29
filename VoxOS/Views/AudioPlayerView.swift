@@ -74,8 +74,9 @@ class WaveformGenerator {
 // player rewinds `currentTime` to 0 when it stops, so the tick after the end could miss it and
 // leave the button on "pause" with the timer still running.
 class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
-    private var audioPlayer: AVAudioPlayer?
-    private var timer: Timer?
+    // Used on the main actor; deinit reads them once nothing else holds self.
+    nonisolated(unsafe) private var audioPlayer: AVAudioPlayer?
+    nonisolated(unsafe) private var timer: Timer?
     @Published var isPlaying = false
     @Published var currentTime: TimeInterval = 0
     @Published var duration: TimeInterval = 0
@@ -166,9 +167,12 @@ class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Progress only; the end of playback is reported by the delegate above.
     private func startTimer() {
+        // Added to the main run loop below, so it fires on the main actor.
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
-            guard let self = self else { return }
-            self.currentTime = self.audioPlayer?.currentTime ?? 0
+            MainActor.assumeIsolated {
+                guard let self = self else { return }
+                self.currentTime = self.audioPlayer?.currentTime ?? 0
+            }
         }
         // `.common`, not the default mode: a scheduled timer stops firing while the user
         // scrolls, which froze the playhead and the time label mid-playback.
@@ -188,7 +192,8 @@ class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     deinit {
-        cleanup()
+        timer?.invalidate()
+        audioPlayer?.stop()
     }
 }
 

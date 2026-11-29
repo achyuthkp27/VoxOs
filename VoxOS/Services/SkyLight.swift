@@ -13,7 +13,8 @@ enum SkyLight {
 
     private static let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "SkyLight")
 
-    private static let handle: UnsafeMutableRawPointer? = dlopen(
+    /// Opened once and only read.
+    nonisolated(unsafe) private static let handle: UnsafeMutableRawPointer? = dlopen(
         "/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY)
 
     private static func symbol<T>(_ name: String, as type: T.Type) -> T? {
@@ -27,6 +28,7 @@ enum SkyLight {
     static var canBlur: Bool { mainConnection != nil && setBlurRadius != nil }
 
     /// Blurs what is behind `window` by `radius` points. False when this macOS cannot.
+    @MainActor
     @discardableResult
     static func setBackgroundBlur(_ window: NSWindow, radius: Int) -> Bool {
         guard let mainConnection, let setBlurRadius, window.windowNumber > 0 else { return false }

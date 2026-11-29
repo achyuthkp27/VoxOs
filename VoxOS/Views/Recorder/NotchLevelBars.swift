@@ -59,7 +59,8 @@ final class LevelBarsNSView: NSView {
     private let maxHeight: CGFloat
     private var timer: Timer?
     var isTicking: Bool { timer?.isValid == true }
-    private var occlusionWatch: NSObjectProtocol?
+    /// Written on the main actor; deinit reads it once nothing else holds self.
+    nonisolated(unsafe) private var occlusionWatch: NSObjectProtocol?
     private var awayWatch: AnyCancellable?
 
     init(bars count: Int, barWidth: CGFloat, spacing: CGFloat, maxHeight: CGFloat) {
@@ -92,7 +93,7 @@ final class LevelBarsNSView: NSView {
         if let window {
             occlusionWatch = NotificationCenter.default.addObserver(
                 forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main
-            ) { [weak self] _ in self?.schedule() }
+            ) { [weak self] _ in MainActor.assumeIsolated { self?.schedule() } }
             awayWatch = PowerState.shared.$isAway.dropFirst().receive(on: RunLoop.main)
                 .sink { [weak self] _ in self?.schedule() }
         }
@@ -117,7 +118,10 @@ final class LevelBarsNSView: NSView {
         let interval = Self.interval(for: source)
         if let timer, timer.isValid, timer.timeInterval == interval { return }
         timer?.invalidate()
-        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in self?.tick() }
+        // Added to the main run loop below, so it fires on the main actor.
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
         // A little slack lets macOS fold these wake-ups into the display's own.
         timer.tolerance = interval * 0.1
         RunLoop.main.add(timer, forMode: .common)

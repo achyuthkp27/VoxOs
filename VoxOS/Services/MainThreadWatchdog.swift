@@ -45,7 +45,10 @@ enum ActivityTrail {
 /// longer than `threshold`, the stall and the recent activity trail are appended to
 /// ~/Library/Logs/VoxOS/hang.log, and the recovery is logged when the main thread comes back.
 /// Every hang so far was reported after the fact with nothing to read; this leaves evidence.
-final class MainThreadWatchdog {
+///
+/// The ping state is guarded by `lock`; the sampler fields belong to the watchdog thread and
+/// `thread`/`awayWatch` are set on the main thread in `start()`.
+final class MainThreadWatchdog: @unchecked Sendable {
     static let shared = MainThreadWatchdog()
     static let threshold: TimeInterval = 1.0
     static let interval: TimeInterval = 0.5

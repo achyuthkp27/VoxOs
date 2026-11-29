@@ -64,15 +64,18 @@ enum AgentSearch {
 
         async let files = spotlight(query)
         let remote = await withTaskGroup(of: MCPJSON.self) { group -> [[String: Any]] in
-            for source in mcpSources {
+            // Only the names cross into the child tasks; the tool's schema is not Sendable.
+            for source in mcpSources.map({
+                (server: $0.tool.server, tool: $0.tool.exposedName, parameter: $0.queryParameter)
+            }) {
                 group.addTask {
                     let fallback = MCPJSON(value: [
-                        "source": source.tool.server, "tool": source.tool.exposedName, "error": "timed out",
+                        "source": source.server, "tool": source.tool, "error": "timed out",
                     ])
                     return await mcpRace(seconds: sourceTimeout) {
                         let result = await AgentMCP.call(
-                            name: source.tool.exposedName, args: [source.queryParameter: query])
-                        var entry: [String: Any] = ["source": source.tool.server, "tool": source.tool.exposedName]
+                            name: source.tool, args: [source.parameter: query])
+                        var entry: [String: Any] = ["source": source.server, "tool": source.tool]
                         if let error = result["error"] as? String {
                             entry["error"] = error
                         } else {

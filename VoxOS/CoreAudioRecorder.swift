@@ -1143,8 +1143,8 @@ final class CoreAudioRecorder: @unchecked Sendable {
             mElement: kAudioObjectPropertyElementMain
         )
 
-        var propertySize = UInt32(MemoryLayout<CFString>.size)
-        var property: CFString?
+        var propertySize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        var property: Unmanaged<CFString>?
 
         let status = AudioObjectGetPropertyData(
             deviceID,
@@ -1155,7 +1155,8 @@ final class CoreAudioRecorder: @unchecked Sendable {
             &property
         )
 
-        if status == noErr, let cfString = property {
+        // Core Audio returns the string retained; the caller owns it.
+        if status == noErr, let cfString = property?.takeRetainedValue() {
             return cfString as String
         }
         return nil

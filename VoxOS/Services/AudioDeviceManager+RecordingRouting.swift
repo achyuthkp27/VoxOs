@@ -19,7 +19,7 @@ enum RecordingDeviceChangeReason: Equatable {
     case deviceUnavailable
 }
 
-struct RecordingDeviceChangeRequest {
+struct RecordingDeviceChangeRequest: Sendable {
     let fallbackDeviceID: AudioDeviceID?
     let reason: RecordingDeviceChangeReason
 }

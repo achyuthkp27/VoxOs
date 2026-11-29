@@ -61,16 +61,14 @@ final class NotchPlayers: ObservableObject {
         observers = [
             center.addObserver(forName: Notification.Name("com.apple.Music.playerInfo"), object: nil, queue: .main) {
                 note in
-                let info = note.userInfo ?? [:]
-                Task { @MainActor in NotchPlayers.shared.received(Self.parseMusic(info, now: Date()), for: Self.music) }
+                let state = Self.parseMusic(note.userInfo ?? [:], now: Date())
+                Task { @MainActor in NotchPlayers.shared.received(state, for: Self.music) }
             },
             center.addObserver(
                 forName: Notification.Name("com.spotify.client.PlaybackStateChanged"), object: nil, queue: .main
             ) { note in
-                let info = note.userInfo ?? [:]
-                Task { @MainActor in
-                    NotchPlayers.shared.received(Self.parseSpotify(info, now: Date()), for: Self.spotify)
-                }
+                let state = Self.parseSpotify(note.userInfo ?? [:], now: Date())
+                Task { @MainActor in NotchPlayers.shared.received(state, for: Self.spotify) }
             },
         ]
         for bundleID in Self.scriptable where Self.isRunning(bundleID) { refresh(bundleID) }

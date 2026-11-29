@@ -120,7 +120,7 @@ enum AgentBrowser {
         else { return result }
         var merged = parsed
         merged["browser"] = result["browser"]
-        return merged
+        return AgentJSON.sendable(merged)
     }
 
     @MainActor

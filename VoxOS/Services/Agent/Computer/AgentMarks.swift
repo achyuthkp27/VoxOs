@@ -61,7 +61,8 @@ enum AgentMarks {
 
         return [
             "count": current.count,
-            "marks": current.map { ["mark": $0.index, "label": String($0.label.prefix(40))] },
+            "marks": current.map { mark -> AgentResult in ["mark": mark.index, "label": String(mark.label.prefix(40))]
+            },
             "note":
                 "Numbered badges are now visible on the user's screen for \(Int(displaySeconds))s. Pick the mark whose label matches the target and call click_mark, or ask the user which number they mean.",
         ]

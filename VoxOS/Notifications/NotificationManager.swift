@@ -117,8 +117,7 @@ final class NotificationManager {
                 window.animator().alphaValue = 0
             },
             completionHandler: {
-                window.close()
-
+                MainActor.assumeIsolated { window.close() }
             })
     }
 }

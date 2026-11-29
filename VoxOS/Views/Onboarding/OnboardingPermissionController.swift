@@ -144,8 +144,8 @@ final class OnboardingPermissionController {
             return
         }
 
-        AVCaptureDevice.requestAccess(for: .audio) { [weak self] _ in
-            DispatchQueue.main.async {
+        AVCaptureDevice.requestAccess(for: .audio) { _ in
+            Task { @MainActor [weak self] in
                 self?.refreshPermissionStatuses()
                 self?.startPollingPermissionStatus()
             }
@@ -154,7 +154,8 @@ final class OnboardingPermissionController {
 
     private func requestAccessibility() {
         let options: NSDictionary = [
-            kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
+            // The value of `kAXTrustedCheckOptionPrompt`, which Swift imports as a mutable global.
+            "AXTrustedCheckOptionPrompt": true
         ]
         AXIsProcessTrustedWithOptions(options)
         openPrivacySettings(.accessibility)

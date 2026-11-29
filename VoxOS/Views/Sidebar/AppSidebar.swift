@@ -8,7 +8,7 @@ import SwiftUI
 struct AppSidebar: View {
     static let expandedWidth: CGFloat = 200
     static let collapsedWidth: CGFloat = 64
-    static let collapsedKey = "AppSidebarCollapsed"
+    nonisolated static let collapsedKey = "AppSidebarCollapsed"
 
     @Binding var selectedView: ViewType
     @AppStorage(AppSidebar.collapsedKey) private var isCollapsed = false
