@@ -32,7 +32,7 @@ struct MainThreadWatchdogTests {
         // Marked right before the stall: suites running beside this one mark the trail on main
         // too, and during the wait they could push an earlier mark out of it.
         ActivityTrail.mark("test marker before the stall")
-        Thread.sleep(forTimeInterval: MainThreadWatchdog.threshold + 0.8)  // block main on purpose
+        blockMainThread(for: MainThreadWatchdog.threshold + 0.8)  // block main on purpose
         try await Task.sleep(for: .milliseconds(900))  // let it notice the recovery
         let log = try String(contentsOf: url, encoding: .utf8)
         #expect(log.contains("main thread stalled"))
@@ -65,4 +65,9 @@ struct MainThreadWatchdogTests {
         try await Task.sleep(for: .milliseconds(1_600))
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
+}
+
+/// Blocks the calling thread; synchronous so an async test can stall the main thread on purpose.
+private func blockMainThread(for seconds: TimeInterval) {
+    Thread.sleep(forTimeInterval: seconds)
 }

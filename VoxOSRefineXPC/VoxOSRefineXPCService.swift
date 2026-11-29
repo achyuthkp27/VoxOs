@@ -1,6 +1,7 @@
 import Foundation
 
-final class VoxOSRefineXPCService: NSObject, VoxOSRefineXPCProtocol {
+/// `activeTasks`, `shutdownTask` and `isShuttingDown` are guarded by `taskLock`.
+final class VoxOSRefineXPCService: NSObject, VoxOSRefineXPCProtocol, @unchecked Sendable {
     private let engine = VoxOSRefineInferenceEngine()
     private let taskLock = NSLock()
     private var activeTasks: [UUID: Task<Void, Never>] = [:]
@@ -9,7 +10,7 @@ final class VoxOSRefineXPCService: NSObject, VoxOSRefineXPCProtocol {
 
     func prepare(
         _ requestData: NSData,
-        withReply reply: @escaping (NSError?) -> Void
+        withReply reply: @escaping @Sendable (NSError?) -> Void
     ) {
         let request: VoxOSRefinePrepareRequest
         do {
@@ -57,7 +58,7 @@ final class VoxOSRefineXPCService: NSObject, VoxOSRefineXPCProtocol {
 
     func enhance(
         _ requestData: NSData,
-        withReply reply: @escaping (NSData?, NSError?) -> Void
+        withReply reply: @escaping @Sendable (NSData?, NSError?) -> Void
     ) {
         let request: VoxOSRefineEnhanceRequest
         do {
@@ -112,7 +113,7 @@ final class VoxOSRefineXPCService: NSObject, VoxOSRefineXPCProtocol {
         }
     }
 
-    func shutdown(withReply reply: @escaping () -> Void) {
+    func shutdown(withReply reply: @escaping @Sendable () -> Void) {
         // Cancel rather than wait: the client awaits this reply while holding its operation
         // lock, so a long or wedged generation would block every later enhance request.
         let shutdownTask = beginShutdownIfNeeded(cancelActiveTasks: true)

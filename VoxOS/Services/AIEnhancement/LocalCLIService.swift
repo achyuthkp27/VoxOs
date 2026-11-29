@@ -40,10 +40,10 @@ enum LocalCLITemplate: String, CaseIterable, Identifiable {
 
 @MainActor
 final class LocalCLIService {
-    static let commandTemplateKey = "localCLICommandTemplate"
-    static let selectedTemplateKey = "localCLISelectedTemplate"
-    static let timeoutSecondsKey = "localCLITimeoutSeconds"
-    static let defaultTimeoutSeconds: Double = 45
+    nonisolated static let commandTemplateKey = "localCLICommandTemplate"
+    nonisolated static let selectedTemplateKey = "localCLISelectedTemplate"
+    nonisolated static let timeoutSecondsKey = "localCLITimeoutSeconds"
+    nonisolated static let defaultTimeoutSeconds: Double = 45
 
     var commandTemplate: String {
         didSet {
@@ -88,7 +88,7 @@ final class LocalCLIService {
     }
 
     /// Old template text → current template text.
-    static let upgradedTemplates: [String: String] = [
+    nonisolated static let upgradedTemplates: [String: String] = [
         "claude -p \"$VOXOS_FULL_PROMPT\"": LocalCLITemplate.claude.commandTemplate
     ]
 

@@ -406,8 +406,9 @@ actor VoxOSRefineXPCClient {
                 return
             }
 
+            let handle = VoxOSRefineXPCCancellationHandle(activeConnection)
             proxy.shutdown {
-                activeConnection.invalidate()
+                handle.cancel()
                 reply.resolve(.success(()))
             }
         }

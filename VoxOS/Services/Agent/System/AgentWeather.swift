@@ -42,7 +42,8 @@ enum AgentWeather {
     }
 
     /// The few fields a spoken answer needs, or nil when the response is not Open-Meteo's shape.
-    static func summarize(_ json: AgentResult) -> AgentResult? {
+    static func summarize(_ rawJSON: [String: Any]) -> AgentResult? {
+        let json = AgentJSON.sendable(rawJSON)
         guard let current = json["current"] as? [String: Any], let temperature = current["temperature_2m"] as? Double
         else { return nil }
         var out: AgentResult = [
@@ -108,7 +109,7 @@ enum AgentWeather {
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
             guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-                var summary = summarize(AgentJSON.sendable(json))
+                var summary = summarize(json)
             else { return ["error": "unexpected weather response"] }
             for key in ["place", "city", "locality", "name"] {
                 if let place = location[key] as? String, !place.isEmpty {

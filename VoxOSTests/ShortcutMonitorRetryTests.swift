@@ -109,24 +109,25 @@ final class ShortcutMonitorSharedTapTests: XCTestCase {
         .key(keyCode: UInt16(keyCode), modifierFlags: [.option])
     }
 
+    @MainActor
     func testEachOwnerKeepsItsOwnShortcutsAndHandlers() {
         let monitor = ShortcutMonitor()
         monitor.simulatesEventTapInstallFailure = true
         monitor.retryScheduler = { _, _ in }
 
-        var recordingHits: [ShortcutAction] = []
-        var panelHits: [ShortcutAction] = []
+        let recordingHits = HitLog<ShortcutAction>()
+        let panelHits = HitLog<ShortcutAction>()
 
         monitor.register(
             owner: .recording,
             shortcuts: [.primaryRecording: shortcut(kVK_ANSI_R)],
-            onKeyDown: { action, _ in recordingHits.append(action) },
+            onKeyDown: { action, _ in recordingHits.items.append(action) },
             onKeyUp: { _, _ in }
         )
         monitor.register(
             owner: .recorderPanel,
             shortcuts: [.recorderPanelMode(0): shortcut(kVK_ANSI_1)],
-            onKeyDown: { action, _ in panelHits.append(action) },
+            onKeyDown: { action, _ in panelHits.items.append(action) },
             onKeyUp: { _, _ in }
         )
 
@@ -137,24 +138,25 @@ final class ShortcutMonitorSharedTapTests: XCTestCase {
         DispatchQueue.main.async { expectation.fulfill() }
         wait(for: [expectation], timeout: 2)
 
-        XCTAssertEqual(recordingHits, [.primaryRecording], "recording owner got only its own key")
-        XCTAssertEqual(panelHits, [.recorderPanelMode(0)], "panel owner got only its own key")
+        XCTAssertEqual(recordingHits.items, [.primaryRecording], "recording owner got only its own key")
+        XCTAssertEqual(panelHits.items, [.recorderPanelMode(0)], "panel owner got only its own key")
 
         monitor.unregister(owner: .recording)
         monitor.unregister(owner: .recorderPanel)
     }
 
+    @MainActor
     func testUnregisteringOneOwnerLeavesTheOthersRegistered() {
         let monitor = ShortcutMonitor()
         monitor.simulatesEventTapInstallFailure = true
         monitor.retryScheduler = { _, _ in }
 
-        var recordingHits = 0
+        let recordingHits = HitLog<Void>()
 
         monitor.register(
             owner: .recording,
             shortcuts: [.primaryRecording: shortcut(kVK_ANSI_R)],
-            onKeyDown: { _, _ in recordingHits += 1 },
+            onKeyDown: { _, _ in recordingHits.items.append(()) },
             onKeyUp: { _, _ in }
         )
         monitor.register(
@@ -171,7 +173,7 @@ final class ShortcutMonitorSharedTapTests: XCTestCase {
         DispatchQueue.main.async { expectation.fulfill() }
         wait(for: [expectation], timeout: 2)
 
-        XCTAssertEqual(recordingHits, 1, "the panel leaving must not deregister recording")
+        XCTAssertEqual(recordingHits.items.count, 1, "the panel leaving must not deregister recording")
 
         monitor.unregister(owner: .recording)
     }
@@ -199,4 +201,10 @@ final class ShortcutMonitorSharedTapTests: XCTestCase {
 
         monitor.unregister(owner: .recorderPanel)
     }
+}
+
+/// What a shortcut handler saw; handlers run on the main actor.
+@MainActor
+private final class HitLog<Item> {
+    var items: [Item] = []
 }

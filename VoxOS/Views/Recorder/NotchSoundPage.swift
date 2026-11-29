@@ -481,7 +481,7 @@ private struct NotchSoundInputList: View {
             selectedID = audioDeviceManager.getCurrentDevice()
             audioDeviceManager.loadAvailableDevices()
         }
-        .onChange(of: audioDeviceManager.selectedDeviceID) { newID in
+        .onChange(of: audioDeviceManager.selectedDeviceID) { _, newID in
             if let newID { selectedID = newID }
         }
     }

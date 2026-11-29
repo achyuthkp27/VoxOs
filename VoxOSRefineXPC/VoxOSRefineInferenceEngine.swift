@@ -111,7 +111,8 @@ actor VoxOSRefineInferenceEngine {
             let maximumOutputTokens = Self.maximumOutputTokens(
                 forInputTokenCount: inputTokenCount
             )
-            let session = makeSession(
+            // MLX's ChatSession predates Sendable; this one is used only by this call.
+            nonisolated(unsafe) let session = makeSession(
                 using: modelContainer,
                 systemPrompt: systemPrompt,
                 maximumOutputTokens: maximumOutputTokens
@@ -190,7 +191,8 @@ actor VoxOSRefineInferenceEngine {
 
             guard !isWarmed else { return }
 
-            let warmupSession = makeSession(
+            // MLX's ChatSession predates Sendable; this one is used only by this call.
+            nonisolated(unsafe) let warmupSession = makeSession(
                 using: container,
                 systemPrompt: systemPrompt,
                 maximumOutputTokens: 1

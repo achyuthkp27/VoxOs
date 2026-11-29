@@ -96,7 +96,7 @@ enum NotchMenuBarClearance {
 
     private static func element(_ parent: AXUIElement, _ name: String) -> AXUIElement? {
         guard let value = attribute(parent, name), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        return unsafeBitCast(value, to: AXUIElement.self)
+        return unsafeDowncast(value, to: AXUIElement.self)
     }
 
     private static func frame(of element: AXUIElement) -> CGRect? {
@@ -105,8 +105,8 @@ enum NotchMenuBarClearance {
         else { return nil }
         var origin = CGPoint.zero
         var extent = CGSize.zero
-        guard AXValueGetValue(unsafeBitCast(position, to: AXValue.self), .cgPoint, &origin),
-            AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &extent)
+        guard AXValueGetValue(unsafeDowncast(position, to: AXValue.self), .cgPoint, &origin),
+            AXValueGetValue(unsafeDowncast(size, to: AXValue.self), .cgSize, &extent)
         else { return nil }
         return CGRect(origin: origin, size: extent)
     }

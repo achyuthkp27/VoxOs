@@ -31,15 +31,15 @@ enum VoxOSRefineXPCErrorCode: Int {
 @objc protocol VoxOSRefineXPCProtocol {
     func prepare(
         _ requestData: NSData,
-        withReply reply: @escaping (NSError?) -> Void
+        withReply reply: @escaping @Sendable (NSError?) -> Void
     )
 
     func enhance(
         _ requestData: NSData,
-        withReply reply: @escaping (NSData?, NSError?) -> Void
+        withReply reply: @escaping @Sendable (NSData?, NSError?) -> Void
     )
 
-    func shutdown(withReply reply: @escaping () -> Void)
+    func shutdown(withReply reply: @escaping @Sendable () -> Void)
 }
 
 func makeVoxOSRefineXPCError(

@@ -149,10 +149,10 @@ enum AgentPointerElement {
         var pos = CGPoint.zero
         var size = CGSize.zero
         if let p = copy(element, kAXPositionAttribute), CFGetTypeID(p) == AXValueGetTypeID() {
-            AXValueGetValue(unsafeBitCast(p, to: AXValue.self), .cgPoint, &pos)
+            AXValueGetValue(unsafeDowncast(p, to: AXValue.self), .cgPoint, &pos)
         }
         if let s = copy(element, kAXSizeAttribute), CFGetTypeID(s) == AXValueGetTypeID() {
-            AXValueGetValue(unsafeBitCast(s, to: AXValue.self), .cgSize, &size)
+            AXValueGetValue(unsafeDowncast(s, to: AXValue.self), .cgSize, &size)
         }
         return CGRect(origin: pos, size: size)
     }

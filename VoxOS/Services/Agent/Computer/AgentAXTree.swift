@@ -153,7 +153,7 @@ enum AgentAXTree {
             CFGetTypeID(rangeValue) == AXValueGetTypeID()
         else { return nil }
         var range = CFRange()
-        guard AXValueGetValue(unsafeBitCast(rangeValue, to: AXValue.self), .cfRange, &range) else { return nil }
+        guard AXValueGetValue(unsafeDowncast(rangeValue, to: AXValue.self), .cfRange, &range) else { return nil }
 
         // A non-empty selection is about to be replaced, so neither side describes what the
         // inserted text will sit between.
@@ -266,12 +266,12 @@ enum AgentAXTree {
     /// Accessibility attributes are untyped CF values; a misbehaving app can hand back anything.
     static func axElement(_ value: AnyObject?) -> AXUIElement? {
         guard let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        return unsafeBitCast(value, to: AXUIElement.self)
+        return unsafeDowncast(value, to: AXUIElement.self)
     }
 
     private static func axValue(_ value: AnyObject?) -> AXValue? {
         guard let value, CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
-        return unsafeBitCast(value, to: AXValue.self)
+        return unsafeDowncast(value, to: AXValue.self)
     }
 
     private static func stringFrom(_ any: AnyObject?) -> String {
