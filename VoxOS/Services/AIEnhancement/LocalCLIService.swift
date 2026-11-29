@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 enum LocalCLITemplate: String, CaseIterable, Identifiable {
     case pi
@@ -37,6 +38,7 @@ enum LocalCLITemplate: String, CaseIterable, Identifiable {
     }
 }
 
+@MainActor
 final class LocalCLIService {
     static let commandTemplateKey = "localCLICommandTemplate"
     static let selectedTemplateKey = "localCLISelectedTemplate"
@@ -108,7 +110,7 @@ final class LocalCLIService {
         {
             return warm
         }
-        return try await executeCommand(
+        return try await Self.executeCommand(
             commandTemplate: commandTemplate,
             systemPrompt: systemPrompt,
             userPrompt: userPrompt,
@@ -117,7 +119,7 @@ final class LocalCLIService {
         )
     }
 
-    static func makeFullPrompt(systemPrompt: String, userPrompt: String) -> String {
+    nonisolated static func makeFullPrompt(systemPrompt: String, userPrompt: String) -> String {
         """
         # System Message
         <SYSTEM_MESSAGE>
@@ -131,7 +133,7 @@ final class LocalCLIService {
         """
     }
 
-    private func executeCommand(
+    nonisolated private static func executeCommand(
         commandTemplate: String,
         systemPrompt: String,
         userPrompt: String,
@@ -168,18 +170,16 @@ final class LocalCLIService {
                 // Drain both pipes as the child writes. Reading only after exit deadlocks any
                 // command that emits more than a pipe buffer (~64 KB): it blocks on a full
                 // pipe, never exits, and gets reported as a timeout.
-                let outputLock = NSLock()
-                var stdoutData = Data()
-                var stderrData = Data()
+                let collected = OSAllocatedUnfairLock(initialState: (stdout: Data(), stderr: Data()))
                 outputPipe.fileHandleForReading.readabilityHandler = { handle in
                     let chunk = handle.availableData
                     guard !chunk.isEmpty else { return }
-                    outputLock.withLock { stdoutData.append(chunk) }
+                    collected.withLock { $0.stdout.append(chunk) }
                 }
                 errorPipe.fileHandleForReading.readabilityHandler = { handle in
                     let chunk = handle.availableData
                     guard !chunk.isEmpty else { return }
-                    outputLock.withLock { stderrData.append(chunk) }
+                    collected.withLock { $0.stderr.append(chunk) }
                 }
 
                 if let inputData = fullPrompt.data(using: .utf8) {
@@ -204,9 +204,10 @@ final class LocalCLIService {
 
                 outputPipe.fileHandleForReading.readabilityHandler = nil
                 errorPipe.fileHandleForReading.readabilityHandler = nil
-                outputLock.withLock {
-                    stdoutData.append(outputPipe.fileHandleForReading.readDataToEndOfFile())
-                    stderrData.append(errorPipe.fileHandleForReading.readDataToEndOfFile())
+                let (stdoutData, stderrData) = collected.withLock { output in
+                    output.stdout.append(outputPipe.fileHandleForReading.readDataToEndOfFile())
+                    output.stderr.append(errorPipe.fileHandleForReading.readDataToEndOfFile())
+                    return (output.stdout, output.stderr)
                 }
 
                 let stdout = Self.cleanOutput(String(data: stdoutData, encoding: .utf8) ?? "")
@@ -235,7 +236,7 @@ final class LocalCLIService {
         }
     }
 
-    private static func cleanOutput(_ value: String) -> String {
+    nonisolated private static func cleanOutput(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

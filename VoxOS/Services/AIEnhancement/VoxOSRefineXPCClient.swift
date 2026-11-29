@@ -1,7 +1,7 @@
 import Foundation
 import OSLog
 
-private final class VoxOSRefineXPCReply<Value>: @unchecked Sendable {
+private final class VoxOSRefineXPCReply<Value: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<Value, Error>?
 
@@ -265,16 +265,18 @@ actor VoxOSRefineXPCClient {
         connection.remoteObjectInterface = NSXPCInterface(
             with: VoxOSRefineXPCProtocol.self
         )
-        connection.interruptionHandler = { [weak self, weak connection] in
-            guard let self, let connection else { return }
+        // Handlers name the connection by its ID, which is unique to it, so no connection
+        // object crosses into the actor's tasks.
+        connection.interruptionHandler = { [weak self] in
+            guard let self else { return }
             Task {
-                await self.connectionInterrupted(connection, identifier: identifier)
+                await self.connectionInterrupted(identifier: identifier)
             }
         }
-        connection.invalidationHandler = { [weak self, weak connection] in
-            guard let self, let connection else { return }
+        connection.invalidationHandler = { [weak self] in
+            guard let self else { return }
             Task {
-                await self.connectionInvalidated(connection, identifier: identifier)
+                await self.connectionInvalidated(identifier: identifier)
             }
         }
         connection.resume()
@@ -285,7 +287,7 @@ actor VoxOSRefineXPCClient {
     }
 
     private func scheduleIdleShutdown(for activeConnection: NSXPCConnection) {
-        guard connection === activeConnection else { return }
+        guard connection === activeConnection, let expectedID = connectionID else { return }
 
         cancelIdleShutdown()
         let token = UUID()
@@ -300,14 +302,14 @@ actor VoxOSRefineXPCClient {
             guard !Task.isCancelled else { return }
             await self?.idleShutdownTimerFired(
                 token: token,
-                expectedConnection: activeConnection
+                expectedConnectionID: expectedID
             )
         }
     }
 
     private func idleShutdownTimerFired(
         token: UUID,
-        expectedConnection: NSXPCConnection
+        expectedConnectionID: UUID
     ) async {
         guard idleShutdownToken == token else { return }
 
@@ -315,7 +317,7 @@ actor VoxOSRefineXPCClient {
         defer { releaseOperation() }
 
         guard idleShutdownToken == token,
-            connection === expectedConnection
+            connectionID == expectedConnectionID
         else {
             return
         }
@@ -470,11 +472,8 @@ actor VoxOSRefineXPCClient {
         )
     }
 
-    private func connectionInterrupted(
-        _ interruptedConnection: NSXPCConnection,
-        identifier: UUID
-    ) {
-        guard connection === interruptedConnection, connectionID == identifier else {
+    private func connectionInterrupted(identifier: UUID) {
+        guard connectionID == identifier else {
             return
         }
         connection = nil
@@ -485,11 +484,8 @@ actor VoxOSRefineXPCClient {
         )
     }
 
-    private func connectionInvalidated(
-        _ invalidatedConnection: NSXPCConnection,
-        identifier: UUID
-    ) {
-        guard connection === invalidatedConnection, connectionID == identifier else {
+    private func connectionInvalidated(identifier: UUID) {
+        guard connectionID == identifier else {
             return
         }
         connection = nil

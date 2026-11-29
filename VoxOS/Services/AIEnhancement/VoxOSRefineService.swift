@@ -22,18 +22,19 @@ enum VoxOSRefineError: LocalizedError {
     }
 }
 
+@MainActor
 final class VoxOSRefineService: ObservableObject {
     static let shared = VoxOSRefineService()
 
-    static let providerName = "VoxOS Refine"
-    static let modelName = "VoxOS Refine V1"
-    static let systemPrompt = """
+    nonisolated static let providerName = "VoxOS Refine"
+    nonisolated static let modelName = "VoxOS Refine V1"
+    nonisolated static let systemPrompt = """
         Transform raw ASR input into polished text. Preserve the original meaning and tone. Handle punctuation, capitalization, and spoken formatting cues properly. Remove fillers, repetitions, false starts, and discarded self-corrections. Output only the final text.
         """
-    static let repositoryID = "beingpax/VoiceInk-Refine-V1"
-    static let pinnedRevision = "ad665418d3850e379e29236e66be3ddc0ac0bf04"
-    static let minimumMemoryBytes: UInt64 = 16 * 1_024 * 1_024 * 1_024
-    static var downloadSizeDescription: String {
+    nonisolated static let repositoryID = "beingpax/VoiceInk-Refine-V1"
+    nonisolated static let pinnedRevision = "ad665418d3850e379e29236e66be3ddc0ac0bf04"
+    nonisolated static let minimumMemoryBytes: UInt64 = 16 * 1_024 * 1_024 * 1_024
+    nonisolated static var downloadSizeDescription: String {
         ByteCountFormatter.string(
             fromByteCount: VoxOSRefineModelDownloader.totalBytes,
             countStyle: .file
@@ -271,16 +272,15 @@ final class VoxOSRefineService: ObservableObject {
                 do {
                     try VoxOSRefineModelDownloader.verifySnapshot(at: snapshotURL)
                 } catch {
-                    await MainActor.run {
-                        guard let self else { return }
-                        self.logger.error(
-                            "VoxOS Refine snapshot failed integrity verification: \(error.localizedDescription, privacy: .public)"
-                        )
-                        self.isDownloaded = false
-                    }
+                    await self?.snapshotFailedVerification(error.localizedDescription)
                 }
             }
         }
+    }
+
+    private func snapshotFailedVerification(_ message: String) {
+        logger.error("VoxOS Refine snapshot failed integrity verification: \(message, privacy: .public)")
+        isDownloaded = false
     }
 
     @MainActor

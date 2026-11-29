@@ -11,7 +11,10 @@ import Foundation
 /// provider) and the command is the built-in Claude template, whose flags are known. There is
 /// no timed restart: a spare is replaced after it is used or after it fails, and a spare that
 /// exits on its own is not restarted until the next request, so a broken login cannot loop.
-final class LocalCLIWarmClaude {
+///
+/// `spare` and `wanted` are guarded by `lock`; `observers` and `pendingRefresh` are touched only
+/// on the main actor.
+final class LocalCLIWarmClaude: @unchecked Sendable {
     static let shared = LocalCLIWarmClaude()
 
     /// The built-in template's flags, in stream-json form; `exec` so the process is Claude
@@ -38,23 +41,28 @@ final class LocalCLIWarmClaude {
 
     /// Keeps the spare in step with the settings: checked at launch and after any settings or
     /// mode change, debounced, since every UserDefaults write posts a change.
-    func startMonitoring(command: @escaping () -> String) {
-        let refresh = { [weak self] in self?.scheduleRefresh(command: command) }
+    @MainActor
+    func startMonitoring(command: @escaping @MainActor @Sendable () -> String) {
         observers = [
             NotificationCenter.default.addObserver(
                 forName: UserDefaults.didChangeNotification, object: nil, queue: .main
-            ) { _ in refresh() }
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleRefresh(command: command) }
+            }
         ]
-        refresh()
+        scheduleRefresh(command: command)
     }
 
-    private func scheduleRefresh(command: @escaping () -> String) {
+    @MainActor
+    private func scheduleRefresh(command: @escaping @MainActor @Sendable () -> String) {
         pendingRefresh?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            let inUse = Self.isLocalCLIInUse(
-                main: AIModelRouting.main, fallback: AIModelRouting.fallback,
-                modes: ModeManager.shared.configurations)
-            self?.setWanted(inUse && Self.isEligible(command: command()))
+            MainActor.assumeIsolated {
+                let inUse = Self.isLocalCLIInUse(
+                    main: AIModelRouting.main, fallback: AIModelRouting.fallback,
+                    modes: ModeManager.shared.configurations)
+                self?.setWanted(inUse && Self.isEligible(command: command()))
+            }
         }
         pendingRefresh = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
@@ -145,13 +153,14 @@ extension LocalCLIWarmClaude {
         return .success(text)
     }
 
-    fileprivate final class Spare {
+    /// `buffer` and `completion` are guarded by `lock`; the rest is set once in init.
+    fileprivate final class Spare: @unchecked Sendable {
         private let process: Process
         private let input: FileHandle
         private let output: FileHandle
         private let lock = NSLock()
         private var buffer = Data()
-        private var completion: ((Result<String, WarmError>) -> Void)?
+        private var completion: (@Sendable (Result<String, WarmError>) -> Void)?
 
         var isRunning: Bool { process.isRunning }
 
@@ -232,7 +241,7 @@ extension LocalCLIWarmClaude {
 
         /// Delivers the first outcome only; later ones (timeout after success, exit) are ignored.
         private func finish(_ result: Result<String, WarmError>) {
-            let pending = lock.withLock { () -> ((Result<String, WarmError>) -> Void)? in
+            let pending = lock.withLock { () -> (@Sendable (Result<String, WarmError>) -> Void)? in
                 defer { completion = nil }
                 return completion
             }

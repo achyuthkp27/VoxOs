@@ -239,7 +239,8 @@ class AIService: ObservableObject {
     let voxOSRefineService = VoxOSRefineService.shared
     private lazy var ollamaService = OllamaService()
     private lazy var localCLIService = LocalCLIService()
-    private var apiKeyChangeObserver: NSObjectProtocol?
+    /// Set once in init on the main actor and read only in deinit, when nothing else holds self.
+    nonisolated(unsafe) private var apiKeyChangeObserver: NSObjectProtocol?
     private var voxOSRefineObserver: AnyCancellable?
 
     @Published private var openRouterModels: [String] = []
@@ -370,7 +371,9 @@ class AIService: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            DispatchQueue.main.async {
+            guard let self else { return }
+            // Deferred so a post from inside a setter finishes before the reload runs.
+            Task { @MainActor [weak self] in
                 self?.reloadSelectedProviderConfiguration()
             }
         }
@@ -386,7 +389,7 @@ class AIService: ObservableObject {
         if let apiKeyChangeObserver {
             NotificationCenter.default.removeObserver(apiKeyChangeObserver)
         }
-        voxOSRefineObserver?.cancel()
+        // voxOSRefineObserver is an AnyCancellable: it cancels itself when released.
     }
 
     private func reloadSelectedProviderConfiguration() {
@@ -569,7 +572,7 @@ class AIService: ObservableObject {
     func checkOllamaConnection(completion: @escaping (Bool) -> Void) {
         Task { [weak self] in
             guard let self = self else { return }
-            await self.refreshOllamaAvailability()
+            _ = await self.refreshOllamaAvailability()
             await MainActor.run {
                 completion(self.ollamaService.isConnected)
             }
@@ -584,7 +587,7 @@ class AIService: ObservableObject {
     func refreshOllamaAvailabilityInBackground() {
         Task { [weak self] in
             guard let self else { return }
-            await self.refreshOllamaAvailability()
+            _ = await self.refreshOllamaAvailability()
         }
     }
 
