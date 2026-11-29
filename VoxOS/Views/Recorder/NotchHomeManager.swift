@@ -98,10 +98,6 @@ final class NotchHomeManager {
             .store(in: &cancellables)
         ClaudeCodeUsage.shared.$notice.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
             .store(in: &cancellables)
-        CodexActivity.shared.$notice.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
-            .store(in: &cancellables)
-        GeminiActivity.shared.$notice.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
-            .store(in: &cancellables)
         ClaudeCodeCIWatch.shared.$notice.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
             .store(in: &cancellables)
         NotchRainWatch.shared.$notice.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
@@ -220,8 +216,7 @@ final class NotchHomeManager {
         let deviceNotice: NotchHome.Notice? = Self.notice(
             device: NotchDeviceAlerts.shared.notice, finished: timers.finished)
         let agentNotice: NotchHome.Notice? =
-            NotchFocus.shared.notice ?? ClaudeCodeUsage.shared.notice ?? GeminiActivity.shared.notice
-            ?? CodexActivity.shared.notice
+            NotchFocus.shared.notice ?? ClaudeCodeUsage.shared.notice
         let watchNotice: NotchHome.Notice? = ClaudeCodeCIWatch.shared.notice ?? NotchRainWatch.shared.notice
         var content = NotchHome.content(
             enabled: enabled && !hiddenForFullScreen, hasNotch: screen != nil,
@@ -234,7 +229,7 @@ final class NotchHomeManager {
                 : firstNotice ?? deviceNotice ?? agentNotice ?? watchNotice,
             timerRunning: timers.running != nil, musicPlaying: track?.isPlaying == true, meeting: meeting,
             privacy: NotchPrivacy.isEnabled ? NotchPrivacy.shared.state : nil, level: NotchHUD.shared.level,
-            pinnedNote: NotchNotes.shared.bandLine(frontApp: NSWorkspace.shared.frontmostApplication?.bundleIdentifier),
+            pinnedNote: NotchNotes.shared.bandLine,
             freeUntil: freeUntil)
         // The keys are taken from macOS only while the notch can answer them.
         NotchHUD.shared.update(canShow: content != .hidden)
@@ -775,14 +770,13 @@ final class NotchHomeManager {
             if changed, model.content == .expanded { readModes(of: track) }
         }
         if content == .expanded, model.content != .expanded {
-            let bandNote = NotchNotes.shared.bandNoteID(
-                frontApp: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+            let bandNote = NotchNotes.shared.pinnedID
             land()
             model.page = NotchHomePage.preferred(
                 hasTrack: track != nil, timerRunning: timerRunning, dropping: dropping || shelfForDrag,
                 meeting: meetingsWatched && NotchToday.shared.meeting != nil,
                 pinnedNote: bandNote != nil)
-            // Opened from a note's band (pinned, or the front app's): that note, ready to read.
+            // Opened from the pinned note's band: that note, ready to read.
             if model.page == .notes, case .note = model.content, let bandNote {
                 NotchNotes.shared.openID = bandNote
             }
@@ -915,7 +909,7 @@ final class NotchHomeManager {
             }
             .store(in: &cancellables)
         // The pinned note's band follows its first line.
-        NotchNotes.shared.$pinnedLine.combineLatest(NotchNotes.shared.$appNotesChanged).dropFirst()
+        NotchNotes.shared.$pinnedLine.dropFirst()
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.setNeedsRefresh() }
             .store(in: &cancellables)

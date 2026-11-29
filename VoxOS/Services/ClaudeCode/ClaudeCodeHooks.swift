@@ -47,8 +47,7 @@ enum ClaudeCodeHooks {
 
     static func isVoxOSHook(_ hook: Any) -> Bool { isHook(hook, posting: path) }
 
-    /// A hook whose command (or URL) posts to the bridge at `path`. Gemini CLI's settings use the
-    /// same shape, with its own path.
+    /// A hook whose command (or URL) posts to the bridge at `path`.
     static func isHook(_ hook: Any, posting path: String) -> Bool {
         guard let hook = hook as? [String: Any] else { return false }
         return [hook["command"], hook["url"]].contains { ($0 as? String)?.contains(path) == true }

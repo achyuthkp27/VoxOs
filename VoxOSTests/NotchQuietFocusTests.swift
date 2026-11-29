@@ -90,54 +90,22 @@ struct NotchQuietFocusTests {
 
     // MARK: Notes
 
-    @Test func aNoteShowsWithItsAppOverThePinnedOne() {
-        let (notes, folder) = Self.store()
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let pinned = notes.create()
-        notes.save(NSAttributedString(string: "Pinned"), for: pinned)
-        notes.togglePin(pinned)
-        let xcode = notes.create()
-        notes.save(NSAttributedString(string: "Release checklist"), for: xcode)
-        notes.show(xcode, with: "com.apple.dt.Xcode")
-        #expect(notes.app(of: xcode) == "com.apple.dt.Xcode")
-        #expect(notes.bandNoteID(frontApp: "com.apple.dt.Xcode") == xcode)
-        #expect(notes.bandLine(frontApp: "com.apple.dt.Xcode") == "Release checklist")
-        #expect(notes.bandLine(frontApp: "com.apple.Safari") == "Pinned")
-        notes.save(NSAttributedString(string: "Ship list"), for: xcode)
-        #expect(notes.bandLine(frontApp: "com.apple.dt.Xcode") == "Ship list")
-        notes.delete(xcode)
-        #expect(notes.bandNoteID(frontApp: "com.apple.dt.Xcode") == pinned)
-    }
-
-    @Test func aNoteWithAnImageIsKeptAsRTFDAndReadBack() throws {
+    @Test func aNoteAnEarlierVersionKeptAsRTFDIsReadAndSavedAsRTF() throws {
         let (notes, folder) = Self.store()
         defer { try? FileManager.default.removeItem(at: folder) }
         let id = notes.create()
-        let image = NSImage(size: NSSize(width: 8, height: 8), flipped: false) { rect in
-            NSColor.red.setFill()
-            rect.fill()
-            return true
-        }
-        let attachment = NSTextAttachment()
-        attachment.image = image
-        let text = NSMutableAttributedString(string: "Look:\n")
-        text.append(NSAttributedString(attachment: attachment))
-        notes.save(text, for: id)
-        let files = try FileManager.default.contentsOfDirectory(atPath: folder.path)
-        #expect(files == ["\(id.uuidString).rtfd"])
-        #expect(notes.text(of: id).containsAttachments)
-        // Without the image it is plain RTF again.
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("\(id.uuidString).rtf"))
+        let old = NSAttributedString(string: "Look")
+        let rtfd = try old.data(
+            from: NSRange(location: 0, length: old.length),
+            documentAttributes: [.documentType: NSAttributedString.DocumentType.rtfd])
+        try rtfd.write(to: folder.appendingPathComponent("\(id.uuidString).rtfd"))
+        #expect(notes.text(of: id).string == "Look")
         notes.save(NSAttributedString(string: "Look"), for: id)
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["\(id.uuidString).rtf"])
         let reread = NotchNotes(folder: folder)
         reread.loadIfNeeded()
         #expect(reread.notes.map(\.id) == [id])
-    }
-
-    @Test func imagesShrinkToTheNotesWidthNeverGrow() {
-        #expect(
-            NotchNoteTextView.fitted(CGSize(width: 800, height: 400), width: 400) == CGSize(width: 400, height: 200))
-        #expect(NotchNoteTextView.fitted(CGSize(width: 100, height: 50), width: 400) == CGSize(width: 100, height: 50))
     }
 
     @Test func anExportLeavesImagesOut() {

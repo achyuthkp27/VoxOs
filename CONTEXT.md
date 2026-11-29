@@ -58,8 +58,6 @@ SDK with `make local`.
 - **Quiet** — notices and the meeting band kept out of the notch until a time
   (`DefaultsKeys.notchQuietUntil`); VoxOS only, never macOS Focus. A timer that just finished
   is still said.
-- **App note** — a note tied to an app; while that app is in front its first line is the band, in
-  place of the pinned note.
 - **Call** — `NotchCalls`: another app using the microphone or a camera for a few seconds. A
   running pomodoro pauses for it and the volume preset chosen for calls applies; both are
   undone when it ends.
@@ -73,9 +71,8 @@ SDK with `make local`.
 - **Sound page** — the page for the extras: per-app volume (`NotchMixer`, process taps),
   the user's Shortcuts (`NotchShortcuts`), the sound output and the microphone, each behind its own
   switch, with keeping awake and pinning the card.
-- **Notice** — a band that passes by itself: a device, Focus, Claude Code limits, a Codex or
-  Gemini CLI turn (`CodexActivity`, `GeminiActivity`), a CI result (`ClaudeCodeCIWatch`) or rain
-  soon (`NotchRainWatch`).
+- **Notice** — a band that passes by itself: a device, Focus, Claude Code limits, a CI result
+  (`ClaudeCodeCIWatch`) or rain soon (`NotchRainWatch`).
 - **Master switches** — `MasterSwitches`: the voice assistant and the notch, each switched off
   as a whole from the dashboard, the menu bar menu or its own Settings page.
 

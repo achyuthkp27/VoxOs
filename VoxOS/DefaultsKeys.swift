@@ -58,9 +58,6 @@ enum DefaultsKeys {
     static let claudeCodeUsageEnabled = "ClaudeCodeUsageEnabled"
     /// …and the user's own status line, to put back exactly.
     static let claudeCodeOriginalStatusLine = "ClaudeCodeOriginalStatusLine"
-    /// Codex's notify sends turn ends to VoxOS.
-    static let codexNotifyEnabled = "CodexNotifyEnabled"
-    static let geminiHooksEnabled = "GeminiHooksEnabled"
     /// After a session pushes, the notch says how its CI run ended.
     static let claudeCodeCIEnabled = "ClaudeCodeCIEnabled"
     /// The notch opens on hover into Music, Timer, Today and Shelf.
@@ -178,8 +175,6 @@ enum DefaultsKeys {
     static let notchDailyNote = "NotchDailyNote"
     /// Notes written for calendar meetings, by occurrence, as JSON.
     static let notchMeetingNotes = "NotchMeetingNotes"
-    /// Notes shown in the notch while an app is in front: bundle id to note id.
-    static let notchAppNotes = "NotchAppNotes"
     /// Until when (seconds since 1970) notices and the meeting band stay out of the notch.
     static let notchQuietUntil = "NotchQuietUntil"
     /// The collapsed notch says how long until the next meeting when nothing else shows. Off by default.

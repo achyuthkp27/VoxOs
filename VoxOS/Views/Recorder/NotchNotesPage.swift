@@ -204,31 +204,6 @@ private struct NotchNoteEditorView: View {
             NotchHome.openRequest, object: NotchHomePage.timer.rawValue, userInfo: nil, deliverImmediately: true)
     }
 
-    /// The note shown in the notch while an app is in front: the apps open now, ticked for the
-    /// one it is tied to.
-    private var appMenu: some View {
-        let linked = notes.app(of: note.id)
-        return Menu {
-            Button {
-                notes.show(note.id, with: nil)
-            } label: {
-                if linked == nil { Label("No App", systemImage: "checkmark") } else { Text("No App") }
-            }
-            Divider()
-            ForEach(NotchFocusApps.shared.candidates(), id: \.id) { app in
-                Button {
-                    notes.show(note.id, with: app.id)
-                } label: {
-                    if linked == app.id { Label(app.name, systemImage: "checkmark") } else { Text(verbatim: app.name) }
-                }
-            }
-        } label: {
-            Label(
-                linked.map { "Shown with \(NotchHomeApp.name(for: $0) ?? $0)" } ?? "Show with an App",
-                systemImage: "macwindow")
-        }
-    }
-
     /// A copy in Apple Notes; macOS asks once whether VoxOS may control Notes.
     private func sendToAppleNotes() {
         controller.save()
@@ -305,8 +280,6 @@ private struct NotchNoteEditorView: View {
                 Label("Focus on This Item", systemImage: "timer")
             }
             .disabled(controller.caretItem == nil)
-            Divider()
-            appMenu
             Divider()
             Button {
                 controller.save()
@@ -690,56 +663,14 @@ final class NotchNoteTextView: NSTextView {
         case "a": selectAll(nil)
         case "c": copy(nil)
         case "x": cut(nil)
-        // Plain, so pasted text takes the note's own white instead of the source's colours; an
-        // image (a screenshot) goes in as itself.
-        case "v": if !pasteImage(from: .general) { pasteAsPlainText(nil) }
+        // Plain, so pasted text takes the note's own white instead of the source's colours.
+        case "v": pasteAsPlainText(nil)
         default: return super.performKeyEquivalent(with: event)
         }
         return true
     }
 
     override func cancelOperation(_ sender: Any?) { onEscape?() }
-
-    /// An image on the pasteboard with no text, as an attachment no wider than the note.
-    func pasteImage(from board: NSPasteboard) -> Bool {
-        guard board.string(forType: .string) == nil, let image = NSImage(pasteboard: board) else { return false }
-        insertImage(image)
-        return true
-    }
-
-    /// Image files dropped on the note go in as images; anything else as usual.
-    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        let urls =
-            sender.draggingPasteboard.readObjects(
-                forClasses: [NSURL.self], options: [.urlReadingContentsConformToTypes: ["public.image"]]) as? [URL]
-            ?? []
-        let images = urls.compactMap(NSImage.init(contentsOf:))
-        guard !images.isEmpty else { return super.performDragOperation(sender) }
-        let point = convert(sender.draggingLocation, from: nil)
-        setSelectedRange(NSRange(location: characterIndexForInsertion(at: point), length: 0))
-        images.forEach(insertImage)
-        return true
-    }
-
-    private func insertImage(_ image: NSImage) {
-        let width = (textContainer?.size.width ?? bounds.width) - 10
-        let attachment = NSTextAttachment()
-        attachment.image = image
-        attachment.bounds = CGRect(origin: .zero, size: NotchNoteTextView.fitted(image.size, width: width))
-        let piece = NSMutableAttributedString(attachment: attachment)
-        piece.addAttributes(NotchNoteFormat.bodyAttributes, range: NSRange(location: 0, length: piece.length))
-        let range = selectedRange()
-        guard shouldChangeText(in: range, replacementString: piece.string) else { return }
-        textStorage?.replaceCharacters(in: range, with: piece)
-        didChangeText()
-        setSelectedRange(NSRange(location: range.location + piece.length, length: 0))
-    }
-
-    /// An image's size scaled down, never up, to fit `width`.
-    nonisolated static func fitted(_ size: CGSize, width: CGFloat) -> CGSize {
-        guard size.width > width, size.width > 0, width > 0 else { return size }
-        return CGSize(width: width, height: size.height * width / size.width)
-    }
 }
 
 private struct NotchNoteTextEditor: NSViewRepresentable {
@@ -761,7 +692,7 @@ private struct NotchNoteTextEditor: NSViewRepresentable {
         textView.drawsBackground = false
         textView.isRichText = true
         textView.allowsUndo = true
-        textView.importsGraphics = true
+        textView.importsGraphics = false
         textView.usesFindBar = false
         textView.isAutomaticQuoteSubstitutionEnabled = false
         textView.insertionPointColor = .white

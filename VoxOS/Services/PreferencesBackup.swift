@@ -94,7 +94,6 @@ struct PreferencesBackup: Codable, Equatable {
         DefaultsKeys.claudeCodeOfferAnswered, DefaultsKeys.aiFallbackMigrated,
         // Hooks and files installed on this Mac; restoring the switch without them would lie
         DefaultsKeys.claudeCodeEnabled, DefaultsKeys.claudeCodeUsageEnabled, DefaultsKeys.claudeCodeOriginalStatusLine,
-        DefaultsKeys.codexNotifyEnabled, DefaultsKeys.geminiHooksEnabled,
         // This Mac's devices, downloaded models and macOS's own settings
         DefaultsKeys.lastUsedMicrophoneDeviceID, AudioDeviceManager.singleMicrophoneSourceKey,
         DefaultsKeys.currentTranscriptionModel, DefaultsKeys.currentModel, DefaultsKeys.appleFnUsageType,
@@ -103,7 +102,6 @@ struct PreferencesBackup: Codable, Equatable {
         DefaultsKeys.notchSoundSection, AppSidebar.collapsedKey, DefaultsKeys.meetingNotesPending,
         // A note on this Mac, by id: another Mac has not got it
         DefaultsKeys.notchPinnedNote, DefaultsKeys.notchDailyNote, DefaultsKeys.notchMeetingNotes,
-        DefaultsKeys.notchAppNotes,
         // A pause for now, not a preference
         DefaultsKeys.notchQuietUntil,
         // Secrets

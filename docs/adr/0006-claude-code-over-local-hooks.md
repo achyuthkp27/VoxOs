@@ -61,3 +61,6 @@ Added the same day, also measured:
   reports a permission prompt (measured on 0.46.0), so the notch says the terminal is waiting
   and clears that when a tool runs (`AfterTool`), the turn ends (`AfterAgent`) or the session
   closes. Gemini reads a hook's output as its answer, so curl's goes to /dev/null.
+  (Removed 2026-11-29: the Codex and Gemini notices are gone; only Claude Code uses the
+  listener. A notify line or hook left in another CLI's settings gets a 404, which both
+  ignore.)

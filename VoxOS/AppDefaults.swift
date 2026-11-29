@@ -59,10 +59,8 @@ enum AppDefaults {
             // Off: the notch is for what needs the user; a finished turn is opt-in.
             DefaultsKeys.claudeCodeRepliesEnabled: false,
             DefaultsKeys.claudeCodeSpeaksReplies: false,
-            // Off: both edit another tool's settings.
+            // Off: it edits another tool's settings.
             DefaultsKeys.claudeCodeUsageEnabled: false,
-            DefaultsKeys.codexNotifyEnabled: false,
-            DefaultsKeys.geminiHooksEnabled: false,
             DefaultsKeys.claudeCodeCIEnabled: true,
             DefaultsKeys.notchHomeEnabled: true,
             DefaultsKeys.notchDeviceAlertsEnabled: true,

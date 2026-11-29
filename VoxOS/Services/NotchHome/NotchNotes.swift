@@ -3,8 +3,9 @@ import Combine
 import os
 
 /// Notes written in the notch, kept on this Mac only: one rich-text file per note in
-/// `Application Support/com.achyuthkp.VoxOS/Notes`, named by the note's id. RTF, or RTFD (one
-/// flat file) once a note holds an image. Nothing syncs.
+/// `Application Support/com.achyuthkp.VoxOS/Notes`, named by the note's id, as RTF. A note an
+/// earlier version saved with an image (RTFD) is still read, and saved as RTF once edited.
+/// Nothing syncs.
 ///
 /// The list is read the first time the Notes page shows, never at launch.
 @MainActor
@@ -47,11 +48,6 @@ final class NotchNotes: ObservableObject {
     /// The note pinned to the collapsed notch, and its first line, which the band shows.
     @Published private(set) var pinnedID: UUID?
     @Published private(set) var pinnedLine: String?
-    /// Counts changes to the notes tied to apps (a link, or a linked note's first line), so the
-    /// band can follow them.
-    @Published private(set) var appNotesChanged = 0
-    /// First lines of the notes tied to apps, read as needed.
-    private var appNoteLines: [UUID: String] = [:]
 
     /// A dictation is followed for this long; one cancelled or never finished then lapses, so a
     /// later dictation goes where the cursor is, as usual.
@@ -174,45 +170,8 @@ final class NotchNotes: ObservableObject {
         return note.id
     }
 
-    // MARK: Notes for an app
-
-    private var appNotes: [String: String] {
-        get { defaults.dictionary(forKey: DefaultsKeys.notchAppNotes) as? [String: String] ?? [:] }
-        set { defaults.set(newValue, forKey: DefaultsKeys.notchAppNotes) }
-    }
-
-    /// The app a note shows with, by bundle id.
-    func app(of note: UUID) -> String? {
-        appNotes.first { $0.value == note.uuidString }?.key
-    }
-
-    /// Shows the note in the notch whenever the app is in front; nil unties it. An app has one
-    /// note, and a note one app.
-    func show(_ note: UUID, with bundleID: String?) {
-        var links = appNotes.filter { $0.value != note.uuidString }
-        if let bundleID { links[bundleID] = note.uuidString }
-        appNotes = links
-        appNoteLines[note] = nil
-        appNotesChanged += 1
-    }
-
-    /// The note the collapsed notch shows: the one for the app in front, else the pinned one.
-    func bandNoteID(frontApp: String?) -> UUID? {
-        if let frontApp, let id = appNotes[frontApp].flatMap(UUID.init(uuidString:)), exists(id) {
-            return id
-        }
-        return pinnedID
-    }
-
-    /// The band's line: the first line of `bandNoteID`'s note.
-    func bandLine(frontApp: String?) -> String? {
-        guard let id = bandNoteID(frontApp: frontApp) else { return nil }
-        if id == pinnedID { return pinnedLine }
-        if let line = appNoteLines[id] { return line }
-        let line = Self.title(from: text(of: id).string)
-        appNoteLines[id] = line
-        return line
-    }
+    /// The band's line: the pinned note's first line.
+    var bandLine: String? { pinnedLine }
 
     // MARK: Focus on an item
 
@@ -514,23 +473,18 @@ final class NotchNotes: ObservableObject {
     func save(_ text: NSAttributedString, for id: UUID) {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            // Images need RTFD; a note without one stays plain RTF, as notes always were.
-            let rich = text.containsAttachments
             let data = try text.data(
                 from: NSRange(location: 0, length: text.length),
-                documentAttributes: [.documentType: rich ? NSAttributedString.DocumentType.rtfd : .rtf])
-            try data.write(to: rich ? richURL(of: id) : url(of: id), options: .atomic)
-            try? FileManager.default.removeItem(at: rich ? url(of: id) : richURL(of: id))
+                documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+            try data.write(to: url(of: id), options: .atomic)
+            // A note an earlier version kept as RTFD is RTF from now on.
+            try? FileManager.default.removeItem(at: richURL(of: id))
         } catch {
             logger.error("Note not saved: \(error, privacy: .public)")
             return
         }
         let title = Self.title(from: text.string)
         if id == pinnedID { pinnedLine = title }
-        if appNoteLines[id] != nil, appNoteLines[id] != title {
-            appNoteLines[id] = title
-            appNotesChanged += 1
-        }
         if let index = notes.firstIndex(where: { $0.id == id }) {
             notes[index].title = title
             notes[index].text = text.string
@@ -542,7 +496,6 @@ final class NotchNotes: ObservableObject {
 
     func delete(_ id: UUID) {
         if id == pinnedID { togglePin(id) }
-        if app(of: id) != nil { show(id, with: nil) }
         try? FileManager.default.removeItem(at: url(of: id))
         try? FileManager.default.removeItem(at: richURL(of: id))
         notes.removeAll { $0.id == id }
@@ -555,12 +508,6 @@ final class NotchNotes: ObservableObject {
         let board = NSPasteboard.general
         board.clearContents()
         let range = NSRange(location: 0, length: text.length)
-        if text.containsAttachments,
-            let rtfd = try? text.data(
-                from: range, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtfd])
-        {
-            board.setData(rtfd, forType: .rtfd)
-        }
         if let rtf = try? text.data(
             from: range, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
         {
@@ -575,11 +522,6 @@ final class NotchNotes: ObservableObject {
 
     private func richURL(of id: UUID) -> URL {
         folder.appendingPathComponent(id.uuidString).appendingPathExtension("rtfd")
-    }
-
-    private func exists(_ id: UUID) -> Bool {
-        FileManager.default.fileExists(atPath: url(of: id).path)
-            || FileManager.default.fileExists(atPath: richURL(of: id).path)
     }
 
     /// The note's file: RTFD when it has one, else RTF.
