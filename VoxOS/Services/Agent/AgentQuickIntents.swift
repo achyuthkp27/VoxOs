@@ -213,7 +213,8 @@ enum AgentQuickIntents {
     // MARK: Answering "yes" to "Did you mean …?"
 
     private static let pendingLock = NSLock()
-    private static var pendingSuggestions: [String] = []
+    // Guarded by `pendingLock`.
+    nonisolated(unsafe) private static var pendingSuggestions: [String] = []
 
     static func setPendingSuggestions(_ names: [String]) {
         pendingLock.lock()

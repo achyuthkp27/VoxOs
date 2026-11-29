@@ -896,8 +896,11 @@ enum AgentTools {
 
 /// Holds an action that must be confirmed by voice before it executes.
 enum AgentPendingAction {
-    private static var pending: (name: String, args: [String: Any], run: UUID, createdAt: Date, bundleID: String?)?
-    private static var currentRun = UUID()
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var pending:
+        (name: String, args: [String: Any], run: UUID, createdAt: Date, bundleID: String?)?
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var currentRun = UUID()
     private static let lock = NSLock()
     /// A pending action older than this is discarded rather than confirmed.
     static let expiry: TimeInterval = 5 * 60

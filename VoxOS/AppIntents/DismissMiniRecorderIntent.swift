@@ -3,10 +3,10 @@ import AppKit
 import Foundation
 
 struct DismissMiniRecorderIntent: AppIntent {
-    static var title: LocalizedStringResource = "Dismiss VoxOS Recorder"
-    static var description = IntentDescription("Dismiss the VoxOS recorder and cancel any active recording.")
+    static let title: LocalizedStringResource = "Dismiss VoxOS Recorder"
+    static let description = IntentDescription("Dismiss the VoxOS recorder and cancel any active recording.")
 
-    static var openAppWhenRun: Bool = false
+    static let openAppWhenRun: Bool = false
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {

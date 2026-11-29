@@ -165,8 +165,9 @@ class CursorPaster {
     /// must only ever be touched from the thread that created it.
     private static let appleScriptQueue = DispatchQueue(
         label: "com.achyuthkp.voxos.cursorpaster.applescript", qos: .userInitiated)
-    private static var pasteScriptKeystroke: NSAppleScript??
-    private static var pasteScriptKeyCode: NSAppleScript??
+    // Only read and written on `appleScriptQueue`.
+    nonisolated(unsafe) private static var pasteScriptKeystroke: NSAppleScript??
+    nonisolated(unsafe) private static var pasteScriptKeyCode: NSAppleScript??
 
     /// Caller must be on `appleScriptQueue`.
     private static func pasteScript(useKeyCode: Bool) -> NSAppleScript? {

@@ -19,7 +19,8 @@ extension TimeInterval {
 }
 
 class WaveformGenerator {
-    private static let cache = NSCache<NSString, NSArray>()
+    // NSCache is safe to use from any thread.
+    nonisolated(unsafe) private static let cache = NSCache<NSString, NSArray>()
 
     static func generateWaveformSamples(from url: URL, sampleCount: Int = 200) async -> [Float] {
         let cacheKey = url.absoluteString as NSString

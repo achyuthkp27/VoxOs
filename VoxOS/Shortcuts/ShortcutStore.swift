@@ -13,7 +13,7 @@ enum ShortcutStore {
             return nil
         }
 
-        guard !isShortcutCleared(for: action), !suspendedActions.contains(action) else {
+        guard !isShortcutCleared(for: action), !isSuspended(action) else {
             return nil
         }
 
@@ -31,15 +31,21 @@ enum ShortcutStore {
     /// the monitors see "no shortcut" and drop it until `resume`. Nothing is written to
     /// defaults, so a crash mid-recording leaves the old shortcut intact instead of persisting
     /// "cleared" — which also blocked the fn default from ever being re-seeded.
-    private static var suspendedActions = Set<ShortcutAction>()
+    // Guarded by `suspendedLock`: the shortcut monitors read it as well as the recorder.
+    nonisolated(unsafe) private static var suspendedActions = Set<ShortcutAction>()
+    private static let suspendedLock = NSLock()
+
+    private static func isSuspended(_ action: ShortcutAction) -> Bool {
+        suspendedLock.withLock { suspendedActions.contains(action) }
+    }
 
     static func suspend(_ action: ShortcutAction) {
-        guard suspendedActions.insert(action).inserted else { return }
+        guard suspendedLock.withLock({ suspendedActions.insert(action).inserted }) else { return }
         NotificationCenter.default.post(name: shortcutDidChange, object: action)
     }
 
     static func resume(_ action: ShortcutAction) {
-        guard suspendedActions.remove(action) != nil else { return }
+        guard suspendedLock.withLock({ suspendedActions.remove(action) != nil }) else { return }
         NotificationCenter.default.post(name: shortcutDidChange, object: action)
     }
 

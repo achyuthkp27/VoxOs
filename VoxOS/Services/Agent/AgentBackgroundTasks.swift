@@ -54,7 +54,8 @@ enum AgentRunContext {
     }
 
     private static let lock = NSLock()
-    private static var last: Snapshot?
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var last: Snapshot?
 
     static func record(systemPrompt: String?, provider: AIProvider, modelName: String?, aiService: AIService) {
         lock.withLock {

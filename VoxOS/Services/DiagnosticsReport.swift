@@ -242,10 +242,8 @@ enum DiagnosticsReport {
         return "… \(total - lines.count) earlier line(s) omitted\n" + lines.joined(separator: "\n")
     }
 
-    private static let isoFormatter = ISO8601DateFormatter()
-
     private static func iso8601(_ date: Date) -> String {
-        isoFormatter.string(from: date)
+        date.ISO8601Format()
     }
 
     private static let clockFormatter: DateFormatter = {

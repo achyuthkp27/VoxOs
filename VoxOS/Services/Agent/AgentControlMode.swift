@@ -15,7 +15,8 @@ enum AgentPausedTask {
     }
 
     private static let lock = NSLock()
-    private static var pending: Paused?
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var pending: Paused?
 
     static func set(question: String, context: String) {
         lock.lock()

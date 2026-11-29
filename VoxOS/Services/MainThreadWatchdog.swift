@@ -6,7 +6,8 @@ import Foundation
 enum ActivityTrail {
     static let capacity = 24
     private static let lock = NSLock()
-    private static var entries: [(Date, String)] = []
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var entries: [(Date, String)] = []
 
     static func mark(_ what: @autoclosure () -> String) {
         let text = what()

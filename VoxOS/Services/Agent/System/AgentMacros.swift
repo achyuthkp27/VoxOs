@@ -25,7 +25,8 @@ enum AgentMacros {
     }
 
     private static let lock = NSLock()
-    private static var recording: Macro?
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var recording: Macro?
 
     // MARK: - Recording
 

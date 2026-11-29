@@ -18,8 +18,10 @@ enum AgentAutoClose {
     ]
 
     private static let lock = NSLock()
-    private static var launched = false
-    private static var disqualified = false
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var launched = false
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var disqualified = false
 
     /// A new foreground request starts clean, whatever the previous one did.
     static func beginRun() {

@@ -14,7 +14,8 @@ enum AgentSelfGuard {
     static let ownPID = ProcessInfo.processInfo.processIdentifier
 
     private static let regionLock = NSLock()
-    private static var visibleRegions: [Int: CGRect] = [:]
+    // Guarded by `regionLock`.
+    nonisolated(unsafe) private static var visibleRegions: [Int: CGRect] = [:]
 
     /// Records the part of one of our windows that draws anything, as an offset from the window's
     /// top-left corner (see region(of:inWindow:)), or forgets it when `region` is nil.

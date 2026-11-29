@@ -98,8 +98,10 @@ extension AgentControlMode {
 /// types 300 ms later is checked against the app it activated, not the one before it.
 enum AgentFrontmostApp {
     private static let lock = NSLock()
-    private static var cached: String?
-    private static var observer: NSObjectProtocol?
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var cached: String?
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var observer: NSObjectProtocol?
 
     static var bundleID: String? {
         startObserving()

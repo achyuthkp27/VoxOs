@@ -50,7 +50,8 @@ enum AgentCard: Equatable, Identifiable {
 /// Cards produced during the current agent run, drained into the reply message when it lands.
 enum AgentCardStore {
     private static let lock = NSLock()
-    private static var pending: [AgentCard] = []
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var pending: [AgentCard] = []
 
     static func add(_ card: AgentCard) {
         lock.lock()

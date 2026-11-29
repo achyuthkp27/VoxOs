@@ -3,7 +3,8 @@ import Foundation
 
 enum ShellCommandEnvironment {
     private static let shellPathQueue = DispatchQueue(label: "com.achyuthkp.voxos.shell.path")
-    private static var cachedPreferredPATH: String?
+    // Only read and written on `shellPathQueue`.
+    nonisolated(unsafe) private static var cachedPreferredPATH: String?
     private static let inheritedEnvironmentKeys = [
         "HOME",
         "USER",

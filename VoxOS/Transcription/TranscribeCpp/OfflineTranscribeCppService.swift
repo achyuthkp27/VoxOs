@@ -24,7 +24,8 @@ final class OfflineTranscribeCppService: TranscriptionService, @unchecked Sendab
 
     private static let backendInitializationLock = NSLock()
     private static let modelInitializationLock = NSLock()
-    private static var backendsInitialized = false
+    // Guarded by `backendInitializationLock`.
+    nonisolated(unsafe) private static var backendsInitialized = false
 
     private let stateLock = NSLock()
     private var loadedState: LoadedState?

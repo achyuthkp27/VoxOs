@@ -22,11 +22,16 @@ enum AgentMCP {
     static let statusDidChange = Notification.Name("AgentMCPStatusDidChange")
 
     private static let lock = NSLock()
-    private static var connections: [String: any MCPClient] = [:]
-    private static var unsupported: [String: String] = [:]
-    private static var toolIndex: [String: MCPTool] = [:]
-    private static var startTask: Task<Void, Never>?
-    private static var lastStartAt = Date.distantPast
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var connections: [String: any MCPClient] = [:]
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var unsupported: [String: String] = [:]
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var toolIndex: [String: MCPTool] = [:]
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var startTask: Task<Void, Never>?
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var lastStartAt = Date.distantPast
     /// A crashed or failed server is retried on a later request, but not more often than this.
     static let retryInterval: TimeInterval = 30
     private static let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "MCP")
@@ -427,7 +432,8 @@ enum AgentMCP {
 /// which is where `npx`, `uvx` and friends live.
 enum ShellPath {
     private static let lock = NSLock()
-    private static var cached: String?
+    // Guarded by `lock`.
+    nonisolated(unsafe) private static var cached: String?
     static let fallback = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
     static func value() async -> String {

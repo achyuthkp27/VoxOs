@@ -36,7 +36,9 @@ enum AgentScreen {
 
     static var hasPermission: Bool { CGPreflightScreenCaptureAccess() }
 
-    private static var cachedContent: (content: SCShareableContent, at: Date)?
+    // Guarded by `contentLock`.
+
+    nonisolated(unsafe) private static var cachedContent: (content: SCShareableContent, at: Date)?
     private static let contentLock = NSLock()
 
     /// `wait_for_text` and the watchers poll every couple of seconds; the display list changes
