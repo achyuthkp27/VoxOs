@@ -174,12 +174,12 @@ final class AgentNudges {
         return formatter.date(from: raw.trimmingCharacters(in: .whitespaces))
     }
 
-    func toolList() -> [String: Any] {
+    func toolList() -> AgentResult {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
         return [
-            "nudges": nudges.map { nudge -> [String: Any] in
-                var entry: [String: Any] = ["id": String(nudge.id.uuidString.prefix(8)), "text": nudge.text]
+            "nudges": nudges.map { nudge -> AgentResult in
+                var entry: AgentResult = ["id": String(nudge.id.uuidString.prefix(8)), "text": nudge.text]
                 if let app = nudge.appName { entry["when_app"] = app }
                 if let due = nudge.due { entry["at"] = formatter.string(from: due) }
                 return entry

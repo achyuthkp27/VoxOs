@@ -4,7 +4,7 @@ import Foundation
 /// Runs AppleScript on the main thread (NSAppleScript is not thread-safe).
 enum AgentAppleScript {
     @MainActor
-    static func run(_ source: String) -> [String: Any] {
+    static func run(_ source: String) -> AgentResult {
         var error: NSDictionary?
         guard let script = NSAppleScript(source: source) else {
             return ["error": "could not parse AppleScript"]
@@ -134,6 +134,29 @@ private final class PipeReadResult: @unchecked Sendable {
 
 /// Voice-agent tools. Ported/adapted from cursor-voice (MIT) NativeConnectors + FileOps.
 /// All connectors are draft-safe: mail composes a draft, nothing auto-sends.
+/// A tool's result: JSON-shaped values only, so it can come back from the main actor.
+typealias AgentResult = [String: any Sendable]
+
+enum AgentJSON {
+    /// The model's arguments as Sendable values, so tool code can read them on the main actor.
+    /// They come from JSON: strings, numbers and booleans (NSNumber), arrays and objects.
+    static func sendable(_ object: [String: Any]) -> AgentResult {
+        object.mapValues(sendable(value:))
+    }
+
+    static func sendable(value: Any) -> any Sendable {
+        switch value {
+        case let string as String: return string
+        // Numbers and booleans stay NSNumber, as JSON gives them, so `as? Int`/`as? Bool` read alike.
+        case let number as NSNumber: return number
+        case let array as [Any]: return array.map(sendable(value:))
+        case let object as [String: Any]: return sendable(object)
+        case is NSNull: return NSNull()
+        default: return String(describing: value)
+        }
+    }
+}
+
 enum AgentTools {
     static let browserBundleIdentifiers: [String: String] = [
         "chrome": "com.google.Chrome",
@@ -147,7 +170,8 @@ enum AgentTools {
 
     /// App-integration tools. Called through `execute` (see AgentTools+Computer.swift),
     /// which applies the control-mode gate and routes computer-control tools first.
-    static func executeBuiltin(name: String, args: [String: Any]) async -> [String: Any] {
+    static func executeBuiltin(name: String, args rawArgs: [String: Any]) async -> [String: Any] {
+        let args = AgentJSON.sendable(rawArgs)
         @Sendable func s(_ key: String) -> String { (args[key] as? String) ?? "" }
         @Sendable func i(_ key: String, _ def: Int) -> Int {
             if let v = args[key] as? Int { return v }
@@ -178,7 +202,7 @@ enum AgentTools {
             ]
 
         case "calendar_add_event":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 calendarAddEvent(
                     title: s("title"), start: s("start"),
                     durationMinutes: i("duration_minutes", 60),
@@ -189,12 +213,12 @@ enum AgentTools {
             return await calendarToday()
 
         case "reminders_add":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 remindersAdd(text: s("text"), due: s("due"), list: s("list"))
             }
 
         case "notes_create":
-            return await MainActor.run { notesCreate(title: s("title"), body: s("body")) }
+            return await MainActor.run(resultType: AgentResult.self) { notesCreate(title: s("title"), body: s("body")) }
 
         case "mail_compose":
             if b("send") {
@@ -207,7 +231,7 @@ enum AgentTools {
                         "Ready to send an email via Mail to \(s("to")) — subject \"\(s("subject"))\". Read the body to the user if short, then ask them to say 'confirm' to send or 'cancel'."
                 ]
             }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 mailCompose(to: s("to"), subject: s("subject"), body: s("body"))
             }
 
@@ -217,13 +241,13 @@ enum AgentTools {
         case "open_app":
             let appName = s("name")
             guard !appName.isEmpty else { return ["error": "name is required"] }
-            return await MainActor.run { AgentWindows.openApp(name: appName) }
+            return await MainActor.run(resultType: AgentResult.self) { AgentWindows.openApp(name: appName) }
 
         case "obsidian_note":
             let name = s("name")
             let content = s("content")
             guard !name.isEmpty || !content.isEmpty else { return ["error": "name or content is required"] }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 AgentAppLinks.open(
                     AgentAppLinks.obsidianURL(vault: s("vault"), name: name, content: content, append: b("append")),
                     appName: "Obsidian",
@@ -236,7 +260,7 @@ enum AgentTools {
             guard !path.isEmpty else { return ["error": "path is required"] }
             let editor = s("editor").isEmpty ? "vscode" : s("editor")
             let line = args["line"] as? Int
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 AgentAppLinks.open(
                     AgentAppLinks.editorURL(path: path, editor: editor, line: line),
                     appName: editor.lowercased() == "cursor" ? "Cursor" : "VS Code",
@@ -246,7 +270,7 @@ enum AgentTools {
         case "maps_search":
             let query = s("query")
             guard !query.isEmpty else { return ["error": "query is required"] }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 AgentAppLinks.open(
                     AgentAppLinks.mapsSearchURL(query: query), appName: "Maps", success: "searching Maps for \(query)")
             }
@@ -254,7 +278,7 @@ enum AgentTools {
         case "maps_directions":
             let to = s("to")
             guard !to.isEmpty else { return ["error": "to is required"] }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 AgentAppLinks.open(
                     AgentAppLinks.mapsDirectionsURL(to: to, from: s("from"), mode: s("mode")),
                     appName: "Maps", success: "opened directions to \(to) in Maps")
@@ -264,24 +288,24 @@ enum AgentTools {
             let minutes = (args["minutes"] as? Double) ?? (args["minutes"] as? Int).map(Double.init) ?? 0
             guard minutes > 0, minutes <= 24 * 60 else { return ["error": "minutes must be between 0 and 1440"] }
             let label = s("label")
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 NotchTimers.shared.startCountdown(minutes: minutes, label: label)
                 let length = NotchTimers.clock(minutes * 60)
                 return ["result": "timer running in the notch: \(length)\(label.isEmpty ? "" : " for \(label)")"]
             }
         case "pomodoro_start":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 NotchTimers.shared.startPomodoro()
                 return ["result": "pomodoro started: 25 minutes of focus, shown in the notch"]
             }
         case "timer_cancel":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 let hadOne = NotchTimers.shared.running != nil
                 NotchTimers.shared.cancel()
                 return ["result": hadOne ? "timer cancelled" : "no timer was running"]
             }
         case "timer_status":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 guard let running = NotchTimers.shared.running else { return ["result": "no timer running"] }
                 let left = NotchTimers.clock(running.remaining(at: Date()))
                 return ["result": "\(running.label.isEmpty ? "timer" : running.label): \(left) left"]
@@ -291,7 +315,7 @@ enum AgentTools {
             let due = atRaw.isEmpty ? nil : AgentNudges.parseDue(atRaw)
             if !atRaw.isEmpty, due == nil { return ["error": "at must be YYYY-MM-DD HH:MM"] }
             let whenApp = s("when_app")
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 switch AgentNudges.shared.add(text: s("text"), appName: whenApp.isEmpty ? nil : whenApp, due: due) {
                 case .success(let nudge):
                     var parts: [String] = []
@@ -304,12 +328,12 @@ enum AgentTools {
             }
 
         case "nudge_list":
-            return await MainActor.run { AgentNudges.shared.toolList() }
+            return await MainActor.run(resultType: AgentResult.self) { AgentNudges.shared.toolList() }
 
         case "nudge_done":
             let query = s("id").isEmpty ? s("text") : s("id")
             guard !query.isEmpty else { return ["error": "id or text is required"] }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 AgentNudges.shared.complete(matching: query).map { ["result": "done: \($0.text)"] }
                     ?? ["error": "no nudge matches \(query)"]
             }
@@ -321,7 +345,7 @@ enum AgentTools {
             guard let url = AgentAppLinks.assistantURL(assistant, prompt: prompt) else {
                 return ["error": "assistant must be chatgpt or claude"]
             }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 NSWorkspace.shared.open(url)
                     ? ["result": "opened \(assistant) with the question asked; the answer appears in the browser"]
                     : ["error": "could not open the browser"]
@@ -332,7 +356,7 @@ enum AgentTools {
                 return ["error": "to must be a Messenger username (letters, numbers, dots)"]
             }
             let text = s("text")
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 if !text.isEmpty {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(text, forType: .string)
@@ -348,7 +372,7 @@ enum AgentTools {
         case "telegram_send":
             let text = s("text")
             guard !text.isEmpty else { return ["error": "text is required"] }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 AgentAppLinks.open(
                     AgentAppLinks.telegramURL(to: s("to"), text: text),
                     appName: "Telegram", success: "opened Telegram with the message prefilled — the user presses Send")
@@ -365,7 +389,7 @@ enum AgentTools {
                 ]
             }
             let browserName = s("browser")
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 guard !browserName.isEmpty,
                     let bundleID = Self.browserBundleIdentifiers[browserName.lowercased()],
                     let browserURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
@@ -416,7 +440,7 @@ enum AgentTools {
 
         case "clipboard_write":
             let text = s("text")
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
                 return ["result": "copied to clipboard"]
@@ -435,7 +459,7 @@ enum AgentTools {
             guard let url = URL(string: "https://www.google.com/search?q=\(encoded)") else {
                 return ["error": "could not build search URL"]
             }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 NSWorkspace.shared.open(url)
                 return ["result": "opened web search for: \(query)"]
             }
@@ -450,7 +474,7 @@ enum AgentTools {
                 ? "whatsapp://send?text=\(encoded)"
                 : "whatsapp://send?phone=\(phone)&text=\(encoded)"
             guard let url = URL(string: urlString) else { return ["error": "could not build WhatsApp URL"] }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 if NSWorkspace.shared.open(url) {
                     return ["result": "opened WhatsApp with the message prefilled — press Send to send it"]
                 }
@@ -480,7 +504,7 @@ enum AgentTools {
             guard let url = URL(string: "https://mail.google.com/mail/?" + params.joined(separator: "&")) else {
                 return ["error": "could not build Gmail URL"]
             }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 NSWorkspace.shared.open(url)
                 return ["result": "opened a Gmail draft in the browser — review and press Send"]
             }
@@ -492,7 +516,7 @@ enum AgentTools {
             guard let url = URL(string: "https://mail.google.com/mail/u/0/#search/\(encoded)") else {
                 return ["error": "could not build Gmail search URL"]
             }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 NSWorkspace.shared.open(url)
                 return ["result": "opened Gmail search for: \(query)"]
             }
@@ -509,12 +533,12 @@ enum AgentTools {
 
         case "system_volume":
             let level = max(0, min(100, i("level", 50)))
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 AgentAppleScript.run("set volume output volume \(level)")
             }
 
         case "lock_screen":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 let task = Process()
                 task.launchPath = "/usr/bin/pmset"
                 task.arguments = ["displaysleepnow"]
@@ -523,7 +547,7 @@ enum AgentTools {
             }
 
         case "take_screenshot":
-            return await MainActor.run { takeScreenshot() }
+            return await MainActor.run(resultType: AgentResult.self) { takeScreenshot() }
 
         case "slack_send":
             let to = s("to")
@@ -540,10 +564,10 @@ enum AgentTools {
                         "Ready to send on Slack to \(to): \"\(text)\". Ask the user to say 'confirm' to send or 'cancel'."
                 ]
             }
-            return await MainActor.run { slackSend(to: to, text: text) }
+            return await MainActor.run(resultType: AgentResult.self) { slackSend(to: to, text: text) }
 
         case "contacts_find":
-            return await MainActor.run { contactsFind(name: s("name")) }
+            return await MainActor.run(resultType: AgentResult.self) { contactsFind(name: s("name")) }
 
         case "messages_send":
             let to = s("to")
@@ -565,17 +589,21 @@ enum AgentTools {
             return await AgentLocation.current()
 
         case "media_key":
-            return await MainActor.run { mediaKey(action: s("action")) }
+            return await MainActor.run(resultType: AgentResult.self) { mediaKey(action: s("action")) }
 
         case "music_now_playing":
-            return await MainActor.run { AgentMusic.nowPlaying() }
+            return await MainActor.run(resultType: AgentResult.self) { AgentMusic.nowPlaying() }
 
         case "music_play":
-            return await MainActor.run { AgentMusic.play(query: s("query"), app: s("app")) }
+            return await MainActor.run(resultType: AgentResult.self) {
+                AgentMusic.play(query: s("query"), app: s("app"))
+            }
 
         case "music_control":
             let value: Int? = args["value"] == nil ? nil : i("value", -1)
-            return await MainActor.run { AgentMusic.control(action: s("action"), value: value, app: s("app")) }
+            return await MainActor.run(resultType: AgentResult.self) {
+                AgentMusic.control(action: s("action"), value: value, app: s("app"))
+            }
 
         case "notes_search":
             let limit = i("limit", AgentNotes.maxResults)
@@ -585,19 +613,19 @@ enum AgentTools {
             return await AgentNotes.read(title: s("title"))
 
         case "reveal_in_finder":
-            return await MainActor.run { AgentFiles.reveal(path: s("path")) }
+            return await MainActor.run(resultType: AgentResult.self) { AgentFiles.reveal(path: s("path")) }
 
         case "weather_now":
             return await AgentWeather.current()
 
         case "day_summary":
-            return await MainActor.run { AgentDaySummary.today() }
+            return await MainActor.run(resultType: AgentResult.self) { AgentDaySummary.today() }
 
         case "coding_sessions":
             return AgentCodingSessions.listTool()
 
         case "resume_coding_session":
-            return await MainActor.run { AgentCodingSessions.resume(id: s("id")) }
+            return await MainActor.run(resultType: AgentResult.self) { AgentCodingSessions.resume(id: s("id")) }
 
         case "messages_recent":
             // A chat.db scan can take seconds; SQLite needs no main thread.
@@ -641,7 +669,7 @@ enum AgentTools {
     @MainActor
     private static func calendarAddEvent(
         title: String, start: String, durationMinutes: Int, notes: String, calendar: String
-    ) -> [String: Any] {
+    ) -> AgentResult {
         guard let startSetter = dateSetters("startDate", from: start) else {
             return ["error": "start must be 'YYYY-MM-DD HH:MM' (24-hour)"]
         }
@@ -684,7 +712,7 @@ enum AgentTools {
     // MARK: - Reminders
 
     @MainActor
-    private static func remindersAdd(text: String, due: String, list: String) -> [String: Any] {
+    private static func remindersAdd(text: String, due: String, list: String) -> AgentResult {
         guard !text.isEmpty else { return ["error": "text is required"] }
         let listClause = list.isEmpty ? "default list" : "list \"\(esc(list))\""
         var props = "name:\"\(esc(text))\""
@@ -708,7 +736,7 @@ enum AgentTools {
     // MARK: - Notes
 
     @MainActor
-    private static func notesCreate(title: String, body: String) -> [String: Any] {
+    private static func notesCreate(title: String, body: String) -> AgentResult {
         let html =
             "<div><b>\(esc(title))</b></div><div>\(esc(body).replacingOccurrences(of: "\n", with: "</div><div>"))</div>"
         let script = """
@@ -727,7 +755,7 @@ enum AgentTools {
     // MARK: - Mail (draft only — never auto-sends)
 
     @MainActor
-    static func mailCompose(to: String, subject: String, body: String, send: Bool = false) -> [String: Any] {
+    static func mailCompose(to: String, subject: String, body: String, send: Bool = false) -> AgentResult {
         let script = """
             tell application "Mail"
               set msg to make new outgoing message with properties {subject:"\(esc(subject))", content:"\(esc(body))", visible:\(send ? "false" : "true")}
@@ -988,7 +1016,7 @@ extension AgentTools {
     // MARK: - System utilities
 
     @MainActor
-    private static func takeScreenshot() -> [String: Any] {
+    private static func takeScreenshot() -> AgentResult {
         let dir = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask)[0]
         let path = dir.appendingPathComponent("VoxOS-Screenshot-\(Int(Date().timeIntervalSince1970)).png").path
         let task = Process()
@@ -1004,7 +1032,7 @@ extension AgentTools {
     // MARK: - Media control
 
     @MainActor
-    static func mediaKey(action: String) -> [String: Any] {
+    static func mediaKey(action: String) -> AgentResult {
         let normalized = action.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalized.isEmpty else { return ["error": "action is required"] }
         guard PlaybackController.shared.performAgentMediaAction(normalized) else {
@@ -1016,7 +1044,7 @@ extension AgentTools {
     // MARK: - Slack (UI automation via System Events; draft-safe, user presses Return to send)
 
     @MainActor
-    static func slackSend(to: String, text: String, send: Bool = false) -> [String: Any] {
+    static func slackSend(to: String, text: String, send: Bool = false) -> AgentResult {
         let script = """
             tell application "Slack" to activate
             delay 0.6
@@ -1046,7 +1074,7 @@ extension AgentTools {
     // MARK: - Contacts (read-only lookup)
 
     @MainActor
-    static func contactsFind(name: String) -> [String: Any] {
+    static func contactsFind(name: String) -> AgentResult {
         guard !name.isEmpty else { return ["error": "name is required"] }
         let script = """
             set output to ""
@@ -1072,7 +1100,7 @@ extension AgentTools {
     // MARK: - Messages (iMessage; executes only after voice confirmation)
 
     @MainActor
-    static func messagesSend(to: String, text: String) -> [String: Any] {
+    static func messagesSend(to: String, text: String) -> AgentResult {
         let script = """
             tell application "Messages"
               set targetService to 1st account whose service type = iMessage

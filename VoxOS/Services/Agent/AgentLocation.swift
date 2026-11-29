@@ -4,7 +4,7 @@ import Foundation
 /// One-shot current-location lookup for the `location_now` agent tool.
 enum AgentLocation {
     @MainActor
-    static func current() async -> [String: Any] {
+    static func current() async -> AgentResult {
         let fetcher = LocationFetcher()
         return await fetcher.fetch()
     }
@@ -13,9 +13,9 @@ enum AgentLocation {
 @MainActor
 private final class LocationFetcher: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
-    private var continuation: CheckedContinuation<[String: Any], Never>?
+    private var continuation: CheckedContinuation<AgentResult, Never>?
 
-    func fetch() async -> [String: Any] {
+    func fetch() async -> AgentResult {
         await withCheckedContinuation { continuation in
             self.continuation = continuation
             manager.delegate = self
@@ -68,7 +68,7 @@ private final class LocationFetcher: NSObject, CLLocationManagerDelegate {
 
     private func resolve(_ location: CLLocation) async {
         let coordinate = location.coordinate
-        var result: [String: Any] = [
+        var result: AgentResult = [
             "latitude": coordinate.latitude,
             "longitude": coordinate.longitude,
         ]
@@ -84,7 +84,7 @@ private final class LocationFetcher: NSObject, CLLocationManagerDelegate {
         finish(result)
     }
 
-    private func finish(_ result: [String: Any]) {
+    private func finish(_ result: AgentResult) {
         guard let continuation else { return }
         self.continuation = nil
         continuation.resume(returning: result)

@@ -14,7 +14,7 @@ enum AgentDaySummary {
         let promptName: String?
     }
 
-    static func compose(_ entries: [Entry], now: Date = Date()) -> [String: Any] {
+    static func compose(_ entries: [Entry], now: Date = Date()) -> AgentResult {
         let timeFormatter = DateFormatter()
         timeFormatter.dateFormat = "HH:mm"
         let dayFormatter = DateFormatter()
@@ -48,7 +48,7 @@ enum AgentDaySummary {
     }
 
     @MainActor
-    static func today() -> [String: Any] {
+    static func today() -> AgentResult {
         guard let context = AgentEnvironment.engine?.modelContext else { return ["error": "history is not available"] }
         let start = Calendar.current.startOfDay(for: Date())
         let descriptor = FetchDescriptor<Transcription>(

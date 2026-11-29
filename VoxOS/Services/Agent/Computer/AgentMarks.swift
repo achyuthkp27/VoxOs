@@ -24,7 +24,7 @@ enum AgentMarks {
     static let displaySeconds: TimeInterval = 30
 
     /// Build marks from the current screen and show them to the user.
-    static func markScreen() async -> [String: Any] {
+    static func markScreen() async -> AgentResult {
         guard let shot = await AgentScreen.capture() else {
             return ["error": "screen capture failed — Screen Recording permission may be missing"]
         }

@@ -8,7 +8,7 @@ import Foundation
 enum AgentWindows {
 
     @MainActor
-    static func frontmostApp() -> [String: Any] {
+    static func frontmostApp() -> AgentResult {
         guard let app = NSWorkspace.shared.frontmostApplication else { return ["error": "no frontmost application"] }
         return [
             "name": app.localizedName ?? "", "bundle_id": app.bundleIdentifier ?? "", "pid": Int(app.processIdentifier),
@@ -27,7 +27,7 @@ enum AgentWindows {
 
     /// Launch by display name or bundle id; brings it forward if it is already running.
     @MainActor
-    static func openApp(name: String) -> [String: Any] {
+    static func openApp(name: String) -> AgentResult {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return ["error": "name is required"] }
         if let running = matchRunning(trimmed) {
@@ -62,7 +62,7 @@ enum AgentWindows {
     }
 
     @MainActor
-    static func activateApp(query: String) -> [String: Any] {
+    static func activateApp(query: String) -> AgentResult {
         guard let app = matchRunning(query) else { return ["error": "no running app matching \"\(query)\""] }
         app.activate(options: [.activateAllWindows])
         AgentFrontmostApp.set(app.bundleIdentifier)
@@ -92,8 +92,7 @@ enum AgentWindows {
     }
 
     @MainActor
-    static func setWindowBounds(appQuery: String, x: Double, y: Double, width: Double, height: Double) -> [String: Any]
-    {
+    static func setWindowBounds(appQuery: String, x: Double, y: Double, width: Double, height: Double) -> AgentResult {
         guard AXIsProcessTrusted() else { return ["error": "accessibility permission required"] }
         guard let app = matchRunning(appQuery) else { return ["error": "no running app matching \"\(appQuery)\""] }
         let axApp = AXUIElementCreateApplication(app.processIdentifier)

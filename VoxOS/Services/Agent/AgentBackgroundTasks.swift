@@ -9,7 +9,7 @@ enum AgentRunScope {
 
     /// Tools a background task may not run: they need the user in the loop, or would leave a
     /// pending confirmation for the next foreground request to approve unseen.
-    static func backgroundBlockReason(tool: String, args: [String: Any]) -> String? {
+    static func backgroundBlockReason(tool: String, args: AgentResult) -> String? {
         let sends: Bool = {
             if let flag = args["send"] as? Bool { return flag }
             if let flag = args["send"] as? Int { return flag != 0 }
@@ -37,7 +37,7 @@ enum AgentRunScope {
 }
 
 extension AgentRunScope {
-    fileprivate static func askBeforeActingReason(_ tool: String, _ args: [String: Any]) -> String? {
+    fileprivate static func askBeforeActingReason(_ tool: String, _ args: AgentResult) -> String? {
         guard AgentControlMode.isMutating(tool), AgentControlMode.mode(forTool: tool, args: args) == .askBeforeAction
         else { return nil }
         return "ask-before-acting is on, so background tasks can only look, not act"
@@ -189,10 +189,10 @@ final class AgentTaskCenter: ObservableObject {
         tasks.remove(at: oldest.offset)
     }
 
-    func toolList() -> [String: Any] {
+    func toolList() -> AgentResult {
         [
-            "tasks": tasks.map { task -> [String: Any] in
-                var entry: [String: Any] = [
+            "tasks": tasks.map { task -> AgentResult in
+                var entry: AgentResult = [
                     "id": String(task.id.uuidString.prefix(8)), "title": task.title, "status": "\(task.status)",
                 ]
                 if !task.result.isEmpty { entry["result"] = String(task.result.prefix(600)) }

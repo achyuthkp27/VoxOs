@@ -29,7 +29,7 @@ enum AgentFiles {
     }
 
     /// Selects the file in a Finder window. Read-side rules apply: home, /tmp and /Applications.
-    static func reveal(path: String) -> [String: Any] {
+    static func reveal(path: String) -> AgentResult {
         guard !path.isEmpty else { return ["error": "path is required"] }
         let expanded = (path as NSString).expandingTildeInPath
         guard isAllowed(expanded, forWriting: false) else {

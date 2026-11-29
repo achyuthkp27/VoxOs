@@ -21,7 +21,7 @@ enum AgentQuickIntents {
         switch appRequest(in: lower) {
         case .found(let app):
             if let blocked = blockedOpenReply(app) { return blocked }
-            let result = await MainActor.run { AgentWindows.openApp(name: app) }
+            let result = await MainActor.run(resultType: AgentResult.self) { AgentWindows.openApp(name: app) }
             if let error = result["error"] as? String { return "Couldn't open \(app): \(error)" }
             AgentAutoClose.recordQuickLaunch()
             return "Opened \(app)."
@@ -284,7 +284,7 @@ enum AgentQuickIntents {
         switch followUp {
         case .open(let app):
             if let blocked = blockedOpenReply(app) { return blocked }
-            let result = await MainActor.run { AgentWindows.openApp(name: app) }
+            let result = await MainActor.run(resultType: AgentResult.self) { AgentWindows.openApp(name: app) }
             if let error = result["error"] as? String { return "Couldn't open \(app): \(error)" }
             AgentAutoClose.recordQuickLaunch()
             return "Opened \(app)."

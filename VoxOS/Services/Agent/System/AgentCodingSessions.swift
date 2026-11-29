@@ -98,7 +98,7 @@ enum AgentCodingSessions {
 
     /// Opens Terminal in the session's project and resumes it there. The user sees and controls the CLI.
     @MainActor
-    static func resume(id: String) -> [String: Any] {
+    static func resume(id: String) -> AgentResult {
         let id = id.trimmingCharacters(in: .whitespaces)
         guard id.range(of: "^[0-9a-fA-F-]{4,}$", options: .regularExpression) != nil else {
             return ["error": "a session id looks like 3bde11c3-…; call coding_sessions first"]

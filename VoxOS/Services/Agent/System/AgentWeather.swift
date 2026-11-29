@@ -42,10 +42,10 @@ enum AgentWeather {
     }
 
     /// The few fields a spoken answer needs, or nil when the response is not Open-Meteo's shape.
-    static func summarize(_ json: [String: Any]) -> [String: Any]? {
+    static func summarize(_ json: AgentResult) -> AgentResult? {
         guard let current = json["current"] as? [String: Any], let temperature = current["temperature_2m"] as? Double
         else { return nil }
-        var out: [String: Any] = [
+        var out: AgentResult = [
             "temperature_c": temperature,
             "conditions": describe(code: int(current["weather_code"]) ?? -1),
         ]
@@ -64,9 +64,9 @@ enum AgentWeather {
         {
             let rain = daily["precipitation_probability_max"] as? [Double] ?? []
             let codes = (daily["weather_code"] as? [Any])?.compactMap(int) ?? []
-            var days: [[String: Any]] = []
+            var days: [AgentResult] = []
             for (index, label) in ["today", "tomorrow"].enumerated() where index < highs.count && index < lows.count {
-                var day: [String: Any] = ["day": label, "high_c": highs[index], "low_c": lows[index]]
+                var day: AgentResult = ["day": label, "high_c": highs[index], "low_c": lows[index]]
                 if index < rain.count { day["rain_chance_pct"] = rain[index] }
                 if index < codes.count { day["conditions"] = describe(code: codes[index]) }
                 days.append(day)
@@ -75,9 +75,9 @@ enum AgentWeather {
             // The notch's Weather page: every day that came back, dated as the service dates them
             // ("2026-10-29", in the place's own time zone).
             if let dates = daily["time"] as? [String] {
-                out["forecast"] = dates.indices.compactMap { index -> [String: Any]? in
+                out["forecast"] = dates.indices.compactMap { index -> AgentResult? in
                     guard index < highs.count, index < lows.count else { return nil }
-                    var day: [String: Any] = ["date": dates[index], "high_c": highs[index], "low_c": lows[index]]
+                    var day: AgentResult = ["date": dates[index], "high_c": highs[index], "low_c": lows[index]]
                     if index < rain.count { day["rain_chance_pct"] = rain[index] }
                     if index < codes.count { day["conditions"] = describe(code: codes[index]) }
                     return day
@@ -87,7 +87,7 @@ enum AgentWeather {
         return out
     }
 
-    private static func number(_ dict: [String: Any], _ keys: String...) -> Double? {
+    private static func number(_ dict: AgentResult, _ keys: String...) -> Double? {
         for key in keys {
             if let value = dict[key] as? Double { return value }
             if let text = dict[key] as? String, let value = Double(text) { return value }
@@ -95,7 +95,7 @@ enum AgentWeather {
         return nil
     }
 
-    static func current() async -> [String: Any] {
+    static func current() async -> AgentResult {
         let location = await AgentLocation.current()
         guard let latitude = number(location, "latitude", "lat"),
             let longitude = number(location, "longitude", "lon", "lng")

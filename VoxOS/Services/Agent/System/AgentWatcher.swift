@@ -18,7 +18,7 @@ enum AgentWatcher {
     static let pollSeconds: TimeInterval = 2.5
     static let maxTimeoutSeconds: TimeInterval = 60 * 60
 
-    static func watch(forText text: String, timeoutSeconds: Int) -> [String: Any] {
+    static func watch(forText text: String, timeoutSeconds: Int) -> AgentResult {
         let target = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !target.isEmpty else { return ["error": "text is required"] }
         let timeout = min(maxTimeoutSeconds, max(10, TimeInterval(timeoutSeconds)))
@@ -51,7 +51,7 @@ enum AgentWatcher {
     }
 
     /// "Tell me when you hear X" — needs the system-audio rolling buffer to be on.
-    static func watchAudio(forText text: String, timeoutSeconds: Int) -> [String: Any] {
+    static func watchAudio(forText text: String, timeoutSeconds: Int) -> AgentResult {
         let target = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !target.isEmpty else { return ["error": "text is required"] }
         let controller = SystemAudioCaptureController.shared
@@ -88,7 +88,7 @@ enum AgentWatcher {
         ]
     }
 
-    static func list() -> [String: Any] {
+    static func list() -> AgentResult {
         [
             "watches": watches.values.map {
                 [
@@ -99,7 +99,7 @@ enum AgentWatcher {
         ]
     }
 
-    static func cancel(id: String?) -> [String: Any] {
+    static func cancel(id: String?) -> AgentResult {
         if let id {
             guard let watch = watches[id] else { return ["error": "no watch with id \(id)"] }
             watch.task?.cancel()

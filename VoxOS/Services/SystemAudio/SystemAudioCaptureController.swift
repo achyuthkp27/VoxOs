@@ -168,7 +168,7 @@ final class SystemAudioCaptureController: ObservableObject {
 
     // MARK: - Agent access (returns text; never pastes)
 
-    func agentStart() async -> [String: Any] {
+    func agentStart() async -> AgentResult {
         if isCapturing { return ["ok": true, "note": "already capturing system audio"] }
         if isTranscribing { return ["error": "still transcribing the previous capture — try again in a moment"] }
         await beginCapture()
@@ -177,7 +177,7 @@ final class SystemAudioCaptureController: ObservableObject {
             : ["error": "could not start system audio capture — System Audio Recording permission may be missing"]
     }
 
-    func agentStop() async -> [String: Any] {
+    func agentStop() async -> AgentResult {
         guard isCapturing else { return ["error": "not capturing; call system_audio_start first"] }
         // Same race as finishCapture(): a hotkey stop and an agent stop can overlap.
         guard !isStopping else { return ["error": "already stopping the capture"] }
@@ -208,7 +208,7 @@ final class SystemAudioCaptureController: ObservableObject {
         return ["ok": true, "seconds": Int(duration), "transcript": text]
     }
 
-    func agentRecall(seconds: Double) async -> [String: Any] {
+    func agentRecall(seconds: Double) async -> AgentResult {
         guard capture.isBufferingRecentAudio else {
             return [
                 "error":

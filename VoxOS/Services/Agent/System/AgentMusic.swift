@@ -117,7 +117,7 @@ enum AgentMusic {
 
     // MARK: Parsing
 
-    static func parseNowPlaying(_ raw: String, player: Player) -> [String: Any] {
+    static func parseNowPlaying(_ raw: String, player: Player) -> AgentResult {
         let parts = raw.components(separatedBy: "|||")
         let state = parts.first?.lowercased() ?? "unknown"
         guard parts.count >= 4, !parts[1].isEmpty else {
@@ -154,8 +154,8 @@ enum AgentMusic {
     }
 
     @MainActor
-    static func nowPlaying() -> [String: Any] {
-        var report: [[String: Any]] = []
+    static func nowPlaying() -> AgentResult {
+        var report: [AgentResult] = []
         var failures: [String] = []
         for player in [Player.spotify, .music] where player.isRunning {
             let result = AgentAppleScript.run(nowPlayingScript(player))
@@ -178,7 +178,7 @@ enum AgentMusic {
     }
 
     @MainActor
-    static func control(action: String, value: Int?, app: String) -> [String: Any] {
+    static func control(action: String, value: Int?, app: String) -> AgentResult {
         let action = action.lowercased().trimmingCharacters(in: .whitespaces)
         guard controlActions.contains(action) else {
             return ["error": "unknown action \(action); use \(controlActions.joined(separator: ", "))"]
@@ -197,7 +197,7 @@ enum AgentMusic {
     }
 
     @MainActor
-    static func play(query: String, app: String) -> [String: Any] {
+    static func play(query: String, app: String) -> AgentResult {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let player = resolve(app)
         guard !query.isEmpty else {

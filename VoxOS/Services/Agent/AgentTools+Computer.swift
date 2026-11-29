@@ -58,7 +58,7 @@ extension AgentTools {
         case "search_everywhere":
             return await AgentSearch.run(query: (args["query"] as? String) ?? "")
         case "background_task":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 switch AgentTaskCenter.shared.start(
                     instruction: (args["task"] as? String) ?? "", title: args["title"] as? String)
                 {
@@ -72,10 +72,10 @@ extension AgentTools {
                 }
             }
         case "background_tasks":
-            return await MainActor.run { AgentTaskCenter.shared.toolList() }
+            return await MainActor.run(resultType: AgentResult.self) { AgentTaskCenter.shared.toolList() }
         case "background_cancel":
             let query = (args["id"] as? String) ?? (args["title"] as? String) ?? ""
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 AgentTaskCenter.shared.cancel(matching: query).map { ["result": "cancelled \($0.title)"] }
                     ?? ["error": "no running task matches \(query)"]
             }
@@ -142,18 +142,21 @@ extension AgentTools {
         if modeNow == .observeOnly, pending.name != "set_control_mode" {
             return ["error": "observe-only mode: nothing can be confirmed"]
         }
-        let arg = { (key: String) -> String in (pending.args[key] as? String) ?? "" }
+        let pendingArgs = AgentJSON.sendable(pending.args)
+        let arg = { @Sendable (key: String) -> String in (pendingArgs[key] as? String) ?? "" }
         switch pending.name {
         case "messages_send_confirmed":
-            return await MainActor.run { messagesSend(to: arg("to"), text: arg("text")) }
+            return await MainActor.run(resultType: AgentResult.self) { messagesSend(to: arg("to"), text: arg("text")) }
         case "mail_send_confirmed":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 mailCompose(to: arg("to"), subject: arg("subject"), body: arg("body"), send: true)
             }
         case "gmail_send_confirmed":
             return await gmailSend(to: arg("to"), subject: arg("subject"), body: arg("body"))
         case "slack_send_confirmed":
-            return await MainActor.run { slackSend(to: arg("to"), text: arg("text"), send: true) }
+            return await MainActor.run(resultType: AgentResult.self) {
+                slackSend(to: arg("to"), text: arg("text"), send: true)
+            }
         default:
             break
         }
@@ -205,7 +208,8 @@ extension AgentTools {
     // MARK: - Computer control + system tools
 
     /// Returns nil when `name` is not one of the tools defined here.
-    static func executeComputerTool(name: String, args: [String: Any]) async -> [String: Any]? {
+    static func executeComputerTool(name: String, args rawArgs: [String: Any]) async -> [String: Any]? {
+        let args = AgentJSON.sendable(rawArgs)
         @Sendable func s(_ key: String) -> String { (args[key] as? String) ?? "" }
         // Model-supplied numbers are untrusted: NaN, ±inf or absurd magnitudes must not trap.
         @Sendable func n(_ key: String) -> Double? {
@@ -455,7 +459,7 @@ extension AgentTools {
 
         // MARK: Apps & windows
         case "frontmost_app":
-            return await MainActor.run { AgentWindows.frontmostApp() }
+            return await MainActor.run(resultType: AgentResult.self) { AgentWindows.frontmostApp() }
         case "element_under_cursor":
             let point = await MainActor.run { AgentPointerElement.pointerLocation() }
             guard let info = AgentPointerElement.capture(at: point) else {
@@ -463,13 +467,13 @@ extension AgentTools {
             }
             return info.toolResult
         case "list_apps":
-            return await MainActor.run { ["apps": AgentWindows.listApps()] }
+            return await MainActor.run(resultType: AgentResult.self) { ["apps": AgentWindows.listApps()] }
         case "activate_app":
-            return await MainActor.run { AgentWindows.activateApp(query: s("name")) }
+            return await MainActor.run(resultType: AgentResult.self) { AgentWindows.activateApp(query: s("name")) }
         case "list_windows":
             return ["windows": AgentWindows.listWindows()]
         case "set_window_bounds":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 AgentWindows.setWindowBounds(
                     appQuery: s("app"), x: n("x") ?? 0, y: n("y") ?? 0, width: n("width") ?? 800,
                     height: n("height") ?? 600)
@@ -498,7 +502,7 @@ extension AgentTools {
         case "move_file":
             return AgentFiles.move(from: s("from"), to: s("to"))
         case "read_clipboard":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 let pasteboard = NSPasteboard.general
                 if let items = pasteboard.readObjects(forClasses: [NSString.self], options: nil) as? [String],
                     let text = items.first(where: { !$0.isEmpty })
@@ -513,15 +517,15 @@ extension AgentTools {
 
         // MARK: Browser
         case "browser_snapshot":
-            return await MainActor.run { AgentBrowser.snapshot() }
+            return await MainActor.run(resultType: AgentResult.self) { AgentBrowser.snapshot() }
         case "browser_click_text":
-            return await MainActor.run { AgentBrowser.clickText(s("text")) }
+            return await MainActor.run(resultType: AgentResult.self) { AgentBrowser.clickText(s("text")) }
         case "browser_run_js":
-            return await MainActor.run { AgentBrowser.runJS(s("js")) }
+            return await MainActor.run(resultType: AgentResult.self) { AgentBrowser.runJS(s("js")) }
         case "list_browser_tabs":
-            return await MainActor.run { AgentBrowser.listTabs() }
+            return await MainActor.run(resultType: AgentResult.self) { AgentBrowser.listTabs() }
         case "switch_browser_tab":
-            return await MainActor.run { AgentBrowser.switchTab(index: i("index", 0)) }
+            return await MainActor.run(resultType: AgentResult.self) { AgentBrowser.switchTab(index: i("index", 0)) }
         case "fetch_url":
             return await AgentWeb.fetch(s("url"))
         case "web_results":
@@ -602,13 +606,15 @@ extension AgentTools {
 
         // MARK: Ambient + modes
         case "watch_for":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 AgentWatcher.watch(forText: s("text"), timeoutSeconds: i("timeout_seconds", 600))
             }
         case "watch_list":
-            return await MainActor.run { AgentWatcher.list() }
+            return await MainActor.run(resultType: AgentResult.self) { AgentWatcher.list() }
         case "watch_cancel":
-            return await MainActor.run { AgentWatcher.cancel(id: args["watch_id"] as? String) }
+            return await MainActor.run(resultType: AgentResult.self) {
+                AgentWatcher.cancel(id: args["watch_id"] as? String)
+            }
 
         case "set_control_mode":
             let raw = s("mode").lowercased().replacingOccurrences(of: " ", with: "_").replacingOccurrences(
@@ -646,7 +652,7 @@ extension AgentTools {
         case "system_audio_recall":
             return await SystemAudioCaptureController.shared.agentRecall(seconds: n("seconds") ?? 30)
         case "watch_for_audio":
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 AgentWatcher.watchAudio(forText: s("text"), timeoutSeconds: i("timeout_seconds", 600))
             }
 
@@ -677,7 +683,7 @@ extension AgentTools {
         case "mark_vocabulary_known":
             let word = s("word").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !word.isEmpty else { return ["error": "word is required"] }
-            return await MainActor.run {
+            return await MainActor.run(resultType: AgentResult.self) {
                 guard let context = AgentEnvironment.engine?.modelContext else {
                     return ["error": "vocabulary store unavailable"]
                 }

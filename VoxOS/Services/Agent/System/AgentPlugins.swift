@@ -108,7 +108,7 @@ enum AgentPlugins {
                         "blocked: this command looks risky (\(risk)) and was NOT run. The user can enable “Allow risky shell commands” in Settings → Agent and ask again.",
                 ]
             }
-            return await MainActor.run { AgentAppleScript.run(command) }
+            return await MainActor.run(resultType: AgentResult.self) { AgentAppleScript.run(command) }
         case "shell":
             return await AgentShell.run(command)
         default:

@@ -49,7 +49,7 @@ enum AgentBrowser {
     }
 
     @MainActor
-    static func runJS(_ js: String) -> [String: Any] {
+    static func runJS(_ js: String) -> AgentResult {
         guard !js.isEmpty else { return ["error": "js is required"] }
         guard let browser = frontmostBrowser() else {
             return [
@@ -68,7 +68,7 @@ enum AgentBrowser {
     }
 
     @MainActor
-    static func clickText(_ query: String) -> [String: Any] {
+    static func clickText(_ query: String) -> AgentResult {
         guard !query.isEmpty else { return ["error": "text is required"] }
         // Backslashes must be escaped before quotes, or a trailing backslash in the query
         // (e.g. from a prompt-injected page) escapes the closing quote and lets arbitrary
@@ -101,7 +101,7 @@ enum AgentBrowser {
     }
 
     @MainActor
-    static func snapshot() -> [String: Any] {
+    static func snapshot() -> AgentResult {
         let js = """
             (function(){
               var out=[];
@@ -124,7 +124,7 @@ enum AgentBrowser {
     }
 
     @MainActor
-    static func listTabs() -> [String: Any] {
+    static func listTabs() -> AgentResult {
         guard let browser = frontmostBrowser() else { return ["error": "frontmost app is not a supported browser"] }
         let script: String
         switch browser {
@@ -155,7 +155,7 @@ enum AgentBrowser {
         }
         let out = AgentAppleScript.run(script)
         guard let text = out["result"] as? String else { return out }
-        let tabs = text.split(separator: "\n").map { line -> [String: Any] in
+        let tabs = text.split(separator: "\n").map { line -> AgentResult in
             let parts = line.split(separator: "|", maxSplits: 2).map { $0.trimmingCharacters(in: .whitespaces) }
             return [
                 "index": Int(parts.first ?? "") ?? 0, "title": parts.count > 1 ? parts[1] : "",
@@ -166,7 +166,7 @@ enum AgentBrowser {
     }
 
     @MainActor
-    static func switchTab(index: Int) -> [String: Any] {
+    static func switchTab(index: Int) -> AgentResult {
         guard let browser = frontmostBrowser() else { return ["error": "frontmost app is not a supported browser"] }
         guard index >= 1 else { return ["error": "index must be 1 or higher"] }
         let script: String

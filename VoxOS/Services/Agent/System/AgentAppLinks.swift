@@ -100,7 +100,7 @@ enum AgentAppLinks {
     // MARK: - Opening
 
     @MainActor
-    static func open(_ url: URL?, appName: String, success: String) -> [String: Any] {
+    static func open(_ url: URL?, appName: String, success: String) -> AgentResult {
         guard let url else { return ["error": "could not build a \(appName) link"] }
         guard NSWorkspace.shared.urlForApplication(toOpen: url) != nil else {
             return ["error": "\(appName) is not installed (nothing handles \(url.scheme ?? "") links)"]
