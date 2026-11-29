@@ -9,7 +9,6 @@ enum SettingsSection: CaseIterable, Hashable {
     case shortcuts, additionalShortcuts, recorder, pasting, transcription, agent, mcp, systemAudio
     case notchLook, notchHome, notchPages, notchMusic, notchSound, notchNotices, claudeCode
     case appSwitcher, appSwitcherLetters, windowSwitcher, appsLeftAlone
-    case keySounds, keySoundsBehavior, keySoundsQuietApps
     case focusBlur, focusBlurBehavior, focusBlurApps
     case prompter, prompterFollow, prompterLook
     case general, appearance, backup, diagnostics
@@ -66,7 +65,7 @@ enum SettingsSection: CaseIterable, Hashable {
             return ["Look", "Notch Material", "Liquid Glass", "Solid Black", "Always-Visible Notch Tab"]
         case .notchHome:
             return [
-                "Notch Home", "Lock Screen Widgets", "Show in Full Screen", "Follow the Display in Use",
+                "Notch Home", "Show in Full Screen", "Follow the Display in Use",
                 "Hide from Screenshots & Sharing",
             ]
         case .notchPages:
@@ -75,7 +74,7 @@ enum SettingsSection: CaseIterable, Hashable {
             return ["Music", "Music in the Notch", "Lyrics", "Live Music Bars", "Live Bars on Battery"]
         case .notchSound:
             return [
-                "Sound Page", "Per-App Volume", "Sound Output", "Microphone Input", "Mirror",
+                "Sound Page", "Per-App Volume", "Sound Output", "Microphone Input",
             ]
         case .notchNotices:
             return [
@@ -83,7 +82,7 @@ enum SettingsSection: CaseIterable, Hashable {
                 "Meeting Countdown", "Free Time",
                 "Meeting Notes", "Include My Microphone", "Show Live Transcript", "Save to Notes",
                 "Action Items to Reminders",
-                "Device Alerts", "Downloads", "Focus", "Unread Counts", "Rain Soon",
+                "Device Alerts", "Focus", "Rain Soon",
             ]
         case .claudeCode:
             return [
@@ -104,18 +103,6 @@ enum SettingsSection: CaseIterable, Hashable {
             return ["Window Switcher", "Show Windows with"]
         case .appsLeftAlone:
             return ["Apps Left Alone", "Leave an App Alone…"]
-        case .keySounds:
-            return [
-                "Key Sounds", "Play a Sound as You Type", "Switch", "Preview", "Volume",
-                "Needs Accessibility to hear the keys", "Open Accessibility Settings",
-            ]
-        case .keySoundsBehavior:
-            return [
-                "How Keys Sound", "Sound When Keys Are Let Go", "Place Keys Left and Right",
-                "Vary the Pitch of Each Press", "Quiet While the Microphone Is in Use",
-            ]
-        case .keySoundsQuietApps:
-            return ["Quiet Apps", "Keep an App Quiet…"]
         case .focusBlur:
             return ["Focus Blur", "Blur Every Window but the One in Use", "Blur", "Tint", "Dim", "Film Grain"]
         case .focusBlurBehavior:
@@ -162,7 +149,7 @@ enum SettingsSection: CaseIterable, Hashable {
         case .notchLook: return ["notch", "tab", "glass"]
         case .notchHome:
             return [
-                "lock screen", "locked", "widgets", "full screen", "fullscreen", "external display", "monitor",
+                "full screen", "fullscreen", "external display", "monitor",
                 "display", "screenshot", "screen sharing",
                 "privacy",
             ]
@@ -174,13 +161,12 @@ enum SettingsSection: CaseIterable, Hashable {
         case .notchMusic: return ["now playing", "visualizer"]
         case .notchSound:
             return [
-                "mixer", "app volume", "speakers", "headphones", "output", "microphone", "camera",
-                "webcam",
+                "mixer", "app volume", "speakers", "headphones", "output", "microphone",
             ]
         case .notchNotices:
             return [
                 "volume", "brightness", "HUD", "keys", "mute", "meeting", "zoom", "join", "bluetooth", "airpods",
-                "wifi", "charging", "low battery", "download", "do not disturb", "unread", "badge", "rain", "notes",
+                "wifi", "charging", "low battery", "do not disturb", "rain", "notes",
                 "summary", "action items", "record call", "transcript", "HUD", "segments", "percentage",
                 "notification", "banner", "charging", "charged",
             ]
@@ -190,13 +176,6 @@ enum SettingsSection: CaseIterable, Hashable {
         case .windowSwitcher:
             return ["windows", "tab", "thumbnails", "minimized", "Screen Recording", "snap", "half", "tile", "fill"]
         case .appsLeftAlone: return ["ignore", "games", "virtual machines", "remote desktop"]
-        case .keySounds:
-            return [
-                "keyboard", "typing", "mechanical", "click", "clicky", "linear", "tactile", "thock", "typewriter",
-                "laptop",
-            ]
-        case .keySoundsBehavior: return ["key up", "release", "stereo", "spatial", "pan", "pitch", "call", "mic"]
-        case .keySoundsQuietApps: return ["mute", "ignore", "games", "exclude"]
         case .focusBlur: return ["focus", "distraction", "dim", "darken", "frosted", "glass", "grain", "noise"]
         case .focusBlurBehavior: return ["app windows", "monitor", "display", "screens", "shake", "gesture"]
         case .focusBlurApps: return ["ignore", "exclude", "unblurred"]

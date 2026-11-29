@@ -59,7 +59,7 @@ enum NotchHome {
         /// The open card's height on a page: compact, except where a page has more to show. Fixed
         /// per page, never per reading, so a refresh cannot move the card's edge under the pointer.
         static func height(
-            for page: NotchHomePage, panelOpen: Bool = false, mirrorShown: Bool = false,
+            for page: NotchHomePage, panelOpen: Bool = false,
             todayList: CGFloat = NotchTodayPage.minimumListHeight, timerSettings: Bool = false
         ) -> CGFloat {
             switch page {
@@ -67,7 +67,7 @@ enum NotchHome {
             case .weather: return NotchWeatherPage.cardHeight
             case .timer: return timerSettings ? NotchTimerPage.settingsHeight : NotchTimerPage.cardHeight
             case .today: return NotchTodayPage.cardHeight(list: todayList)
-            // Room for three app rows, or for the camera to be seen.
+            // Room for three app rows.
             case .sound: return NotchSoundPage.cardHeight
             case .notes: return NotchNotesPage.cardHeight
             default: return height
@@ -97,8 +97,6 @@ enum NotchHome {
         case meeting(NotchToday.Event)
         /// Another app has the microphone or a camera; a click on the microphone mutes it.
         case privacy(NotchPrivacy.State)
-        /// A download in progress, and how many others are.
-        case download(NotchDownloads.Item, others: Int)
         /// The note pinned to the notch: its first line, when nothing else is to be said.
         case note(String)
         /// No meeting on, and the next one at this time; only when asked for in Settings.
@@ -159,7 +157,7 @@ enum NotchHome {
     static func content(
         enabled: Bool, hasNotch: Bool, blocked: Bool, hovered: Bool, dropping: Bool, notice: Notice?,
         timerRunning: Bool, musicPlaying: Bool, meeting: NotchToday.Event? = nil, privacy: NotchPrivacy.State? = nil,
-        level: NotchHUD.Level? = nil, downloads: [NotchDownloads.Item] = [], pinnedNote: String? = nil,
+        level: NotchHUD.Level? = nil, pinnedNote: String? = nil,
         freeUntil: Date? = nil
     ) -> Content {
         guard enabled, hasNotch, !blocked else { return .hidden }
@@ -169,7 +167,6 @@ enum NotchHome {
         if let notice { return .notice(notice) }
         if let meeting { return .meeting(meeting) }
         if let privacy, privacy.isActive { return .privacy(privacy) }
-        if let download = downloads.first { return .download(download, others: downloads.count - 1) }
         if timerRunning { return .timer }
         if musicPlaying { return .playing }
         if let pinnedNote { return .note(pinnedNote) }
@@ -187,7 +184,7 @@ enum NotchHome {
             return CGSize(width: notchWidth + wing * 2, height: notchHeight)
         case .timer:
             return CGSize(width: notchWidth + timerWing * 2, height: notchHeight)
-        case .notice, .meeting, .download, .note, .free:
+        case .notice, .meeting, .note, .free:
             return CGSize(width: notchWidth + noticeWing * 2, height: notchHeight)
         case .privacy:
             return CGSize(width: notchWidth + privacyWing * 2, height: notchHeight)
@@ -211,7 +208,7 @@ enum NotchHome {
     static func radii(for content: Content) -> NotchDesign.Radii {
         switch content {
         case .hidden, .bare: return NotchDesign.resting
-        case .playing, .timer, .notice, .meeting, .privacy, .level, .download, .note, .free:
+        case .playing, .timer, .notice, .meeting, .privacy, .level, .note, .free:
             return NotchDesign.listening
         case .expanded: return NotchDesign.expanded
         }
@@ -315,8 +312,6 @@ final class NotchHomeModel: ObservableObject {
     @Published var nextUp: NowPlayingQueue.Item?
     /// The format the playing track plays in, for the badge under the artist.
     @Published var audioFormat: NowPlayingQueue.AudioFormat?
-    /// The Sound page shows the camera mirror, which takes a taller card.
-    @Published var mirrorShown = false
     /// The Pomodoro page shows its settings, which take a taller card than its face.
     @Published var timerSettingsShown = false
     /// How tall the Calendar page's list is; the card fits it, up to a few rows.

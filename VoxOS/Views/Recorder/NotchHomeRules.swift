@@ -35,15 +35,9 @@ extension NotchHomeManager {
         case .playing: return allowedWing >= NotchHome.wing
         case .timer: return allowedWing >= NotchHome.timerWing
         case .privacy: return allowedWing >= NotchHome.privacyWing
-        case .download, .note, .free: return allowedWing >= NotchHome.noticeWing
+        case .note, .free: return allowedWing >= NotchHome.noticeWing
         // A meeting is said for minutes, then gone, like a notice.
         default: return true
-        }
-    }
-
-    static func downloadNotice(_ name: String?) -> NotchHome.Notice? {
-        name.map {
-            NotchHome.Notice(symbol: "checkmark.circle.fill", title: $0, detail: String(localized: "Downloaded"))
         }
     }
 

@@ -133,7 +133,7 @@ struct NotchPomodoroPageTests {
         let full = NotchHome.Card.height(for: .today, todayList: NotchTodayPage.maximumListHeight)
         #expect(full > oneLine, "the Calendar page fits its events and reminders")
         #expect(NotchHome.Card.height(for: .today, todayList: 10_000) == full, "and scrolls past a few")
-        #expect(NotchHome.Card.height(for: .sound, mirrorShown: true) == NotchHome.Card.height(for: .weather))
+        #expect(NotchHome.Card.height(for: .sound) == NotchHome.Card.height(for: .weather))
         #expect(NotchHome.Card.height(for: .music, panelOpen: true) > NotchHome.Card.height(for: .music))
         #expect(NotchHome.Card.height(for: .music) == NotchHome.Card.height, "the player keeps its compact card")
         #expect(NotchHome.Card.height(for: .weather) > NotchHome.Card.height)

@@ -79,22 +79,6 @@ enum DefaultsKeys {
     static let appSwitcherSameLetterHides = "AppSwitcherSameLetterHides"
     /// Holding the app switcher's key alone shows the letters and their apps. On unless switched off.
     static let appSwitcherShowsLetters = "AppSwitcherShowsLetters"
-    /// Key Sounds: a switch's sound on every key typed. Off until switched on.
-    static let keySoundsEnabled = "KeySoundsEnabled"
-    /// The switch Key Sounds plays, as `KeySoundSynth.Profile.rawValue`.
-    static let keySoundsProfile = "KeySoundsProfile"
-    /// Key Sounds' loudness, 0…1, under the system volume.
-    static let keySoundsVolume = "KeySoundsVolume"
-    /// Keys sound when let go as well as when pressed.
-    static let keySoundsKeyUp = "KeySoundsKeyUp"
-    /// Each key sounds from where it sits on the keyboard, left to right.
-    static let keySoundsStereo = "KeySoundsStereo"
-    /// Each press is pitched a little differently.
-    static let keySoundsVaryPitch = "KeySoundsVaryPitch"
-    /// Keys are silent while any app is listening to the microphone.
-    static let keySoundsQuietWhileMicrophone = "KeySoundsQuietWhileMicrophone"
-    /// Apps Key Sounds stays silent in while they are in front, by bundle identifier.
-    static let keySoundsQuietApps = "KeySoundsQuietApps"
     /// Focus Blur: every window but the one in use is blurred. Off until switched on.
     static let focusBlurEnabled = "FocusBlurEnabled"
     /// How strongly the windows behind are blurred, 0.1…1.
@@ -117,8 +101,6 @@ enum DefaultsKeys {
     static let notchHUDStyle = "NotchHUDStyle"
     /// macOS's notification banners are said again in the notch as they arrive.
     static let notchNotificationsEnabled = "NotchNotificationsEnabled"
-    /// Now playing, the next event, the weather and the battery on the lock screen.
-    static let lockScreenWidgetsEnabled = "LockScreenWidgetsEnabled"
     /// Voice Prompter's text size, in points.
     static let prompterFontSize = "PrompterFontSize"
     /// How many lines of the script the prompter shows.
@@ -159,8 +141,6 @@ enum DefaultsKeys {
     static let notchHUDEnabled = "NotchHUDEnabled"
     /// The notch's panels are left out of screenshots, recordings and screen sharing.
     static let notchHiddenFromCapture = "NotchHiddenFromCapture"
-    /// A band while a download runs, and a notice when it is done.
-    static let notchDownloadsEnabled = "NotchDownloadsEnabled"
     /// A notice when a Focus turns on or off.
     static let notchFocusEnabled = "NotchFocusEnabled"
     /// On the Sound page: each playing app with its own volume.
@@ -171,14 +151,10 @@ enum DefaultsKeys {
     static let notchSoundInputEnabled = "NotchSoundInputEnabled"
     /// On the Sound page: the selected section tab.
     static let notchSoundSection = "NotchSoundSection"
-    /// On the Sound page: the camera as a mirror, only on request.
-    static let notchMirrorEnabled = "NotchMirrorEnabled"
     /// The sung line on the Music page, from lrclib.net.
     static let notchLyricsEnabled = "NotchLyricsEnabled"
     /// A notice when rain is about to start.
     static let notchRainEnabled = "NotchRainEnabled"
-    /// A notice when an app's unread count in the Dock goes up.
-    static let notchUnreadEnabled = "NotchUnreadEnabled"
     /// A band with a mute switch while another app uses the microphone or a camera.
     static let notchPrivacyEnabled = "NotchPrivacyEnabled"
     /// A countdown band for the next meeting, with Join when it has a call link.

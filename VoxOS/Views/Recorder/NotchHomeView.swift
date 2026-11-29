@@ -209,8 +209,7 @@ struct NotchHomeView: View {
                 shelf: .shared, dropping: model.dropping, pinned: model.pinned, onPin: onPin)
         case .sound:
             NotchSoundPage(
-                mixer: .shared, mirror: .shared, keepAwake: .shared, pinned: model.pinned,
-                onPin: onPin, onMirrorShown: { model.mirrorShown = $0 })
+                mixer: .shared, keepAwake: .shared, pinned: model.pinned, onPin: onPin)
         case .notes:
             NotchNotesPage(notes: .shared)
         }
@@ -292,13 +291,6 @@ struct NotchHomeView: View {
             .foregroundStyle(.white)
             .frame(maxWidth: NotchHome.noticeWing - inset - NotchDesign.contentInset, alignment: .leading)
             .contextMenu { NotchQuietMenu() }
-        case .download(let item, _):
-            HStack(spacing: 7) {
-                Image(systemName: "arrow.down.circle.fill").font(.system(size: 12, weight: .semibold))
-                Text(verbatim: item.name).font(.app(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: NotchHome.noticeWing - inset - NotchDesign.contentInset, alignment: .leading)
         case .level(let level):
             Image(systemName: level.symbol)
                 .font(.system(size: 12, weight: .semibold))
@@ -366,18 +358,6 @@ struct NotchHomeView: View {
                     .lineLimit(1)
             }
             .contextMenu { NotchQuietMenu() }
-        case .download(let item, let others):
-            HStack(spacing: 6) {
-                if others > 0 {
-                    Text(verbatim: "+\(others)")
-                        .font(.appMono(size: 11, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.5))
-                }
-                Text(verbatim: "\(Int((item.fraction * 100).rounded(.down)))%")
-                    .font(.appMono(size: 12, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.8))
-                    .monospacedDigit()
-            }
         case .level(let level):
             NotchLevelIndicator(level: level)
                 .accessibilityLabel(Text(level.kind == .volume ? "Volume" : "Brightness"))

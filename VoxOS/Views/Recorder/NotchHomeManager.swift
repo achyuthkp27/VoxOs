@@ -90,10 +90,6 @@ final class NotchHomeManager {
             .store(in: &cancellables)
         NotchHUD.shared.$level.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
             .store(in: &cancellables)
-        NotchDownloads.shared.$active.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
-            .store(in: &cancellables)
-        NotchDownloads.shared.$finished.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
-            .store(in: &cancellables)
         NotchFocus.shared.$notice.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
             .store(in: &cancellables)
         AppSwitcher.shared.$notice.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
@@ -109,8 +105,6 @@ final class NotchHomeManager {
         ClaudeCodeCIWatch.shared.$notice.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
             .store(in: &cancellables)
         NotchRainWatch.shared.$notice.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
-            .store(in: &cancellables)
-        NotchUnread.shared.$notice.receive(on: RunLoop.main).sink { [weak self] _ in self?.setNeedsRefresh() }
             .store(in: &cancellables)
         // Entering or leaving a full-screen app is a Space change.
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.activeSpaceDidChangeNotification)
@@ -192,16 +186,13 @@ final class NotchHomeManager {
         }
         NotchCalls.shared.setActive(callsWanted)
         NotchFocusApps.shared.start()
-        if enabled && NotchDownloads.isEnabled { NotchDownloads.shared.start() } else { NotchDownloads.shared.stop() }
         if enabled && NotchFocus.isEnabled { NotchFocus.shared.start() } else { NotchFocus.shared.stop() }
         NotchRainWatch.shared.setActive(enabled && NotchRainWatch.isEnabled && NotchRainWatch.locationAllowed)
-        if enabled && NotchUnread.isEnabled { NotchUnread.shared.start() } else { NotchUnread.shared.stop() }
         if enabled && NotchNotifications.isEnabled {
             NotchNotifications.shared.start()
         } else {
             NotchNotifications.shared.stop()
         }
-        LockScreenWidgets.shared.setEnabled(enabled && LockScreenWidgets.isEnabled)
         // Switched off: every app back to full, which also ends its tap.
         if !(enabled && NotchMixer.isEnabled), mixerWasOn { NotchMixer.shared.reset() }
         mixerWasOn = enabled && NotchMixer.isEnabled
@@ -231,9 +222,7 @@ final class NotchHomeManager {
         let agentNotice: NotchHome.Notice? =
             NotchFocus.shared.notice ?? ClaudeCodeUsage.shared.notice ?? GeminiActivity.shared.notice
             ?? CodexActivity.shared.notice
-        let watchNotice: NotchHome.Notice? =
-            ClaudeCodeCIWatch.shared.notice ?? NotchRainWatch.shared.notice ?? NotchUnread.shared.notice
-            ?? Self.downloadNotice(NotchDownloads.shared.finished)
+        let watchNotice: NotchHome.Notice? = ClaudeCodeCIWatch.shared.notice ?? NotchRainWatch.shared.notice
         var content = NotchHome.content(
             enabled: enabled && !hiddenForFullScreen, hasNotch: screen != nil,
             blocked: uiManager.isRecorderPanelVisible || uiManager.isClaudeCodeCardVisible || Prompter.shared.isShown,
@@ -245,7 +234,6 @@ final class NotchHomeManager {
                 : firstNotice ?? deviceNotice ?? agentNotice ?? watchNotice,
             timerRunning: timers.running != nil, musicPlaying: track?.isPlaying == true, meeting: meeting,
             privacy: NotchPrivacy.isEnabled ? NotchPrivacy.shared.state : nil, level: NotchHUD.shared.level,
-            downloads: NotchDownloads.shared.active,
             pinnedNote: NotchNotes.shared.bandLine(frontApp: NSWorkspace.shared.frontmostApplication?.bundleIdentifier),
             freeUntil: freeUntil)
         // The keys are taken from macOS only while the notch can answer them.
@@ -810,7 +798,6 @@ final class NotchHomeManager {
         // Opening: the card at its page's height from the first frame.
         if content == .expanded {
             model.musicPanel = nil
-            model.mirrorShown = false
             model.timerSettingsShown = false
             model.cardHeight = NotchHome.Card.height(for: model.page, todayList: model.todayListHeight)
         }
@@ -905,10 +892,6 @@ final class NotchHomeManager {
             self?.setNeedsRefresh()
         }
         .store(in: &cancellables)
-        // Showing or leaving the camera mirror changes the Sound page's height.
-        model.$mirrorShown.dropFirst().removeDuplicates().receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.fitCard() }
-            .store(in: &cancellables)
         // With a note open on the Notes page, or its search, the card may take the keyboard (a
         // click into it does); anything else gives it back. Opening the card never takes it by
         // itself, or a hover would pull typing away from the app in front.
@@ -1000,7 +983,7 @@ final class NotchHomeManager {
     private func fitCard() {
         guard let model, let panel, let screen else { return }
         let height = NotchHome.Card.height(
-            for: model.page, panelOpen: model.musicPanel != nil, mirrorShown: model.mirrorShown,
+            for: model.page, panelOpen: model.musicPanel != nil,
             todayList: model.todayListHeight, timerSettings: model.timerSettingsShown)
         guard height != model.cardHeight else { return }
         guard model.content == .expanded, panel.isVisible else {

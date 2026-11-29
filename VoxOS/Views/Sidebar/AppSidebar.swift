@@ -184,7 +184,7 @@ enum NavigationSection: CaseIterable, Identifiable {
         switch self {
         case .main: return [.dashboard, .modes, .transcribeAudio, .history, .dictionary]
         case .aiTools: return [.models, .audio, .prompter]
-        case .preferences: return [.voiceAssistant, .notch, .appSwitcher, .keySounds, .focusBlur, .settings]
+        case .preferences: return [.voiceAssistant, .notch, .appSwitcher, .focusBlur, .settings]
         }
     }
 }
@@ -212,7 +212,6 @@ extension ViewType {
         case .voiceAssistant: return String(localized: "Voice Assistant")
         case .notch: return String(localized: "Notch")
         case .appSwitcher: return String(localized: "App Switcher")
-        case .keySounds: return String(localized: "Key Sounds")
         case .focusBlur: return String(localized: "Focus Blur")
         case .prompter: return String(localized: "Voice Prompter")
         case .settings: return String(localized: "Settings")
@@ -232,7 +231,6 @@ extension ViewType {
         case .voiceAssistant: return ["shortcut", "agent", "dictation", "mcp", "paste", "transcription"]
         case .notch: return ["notch home", "claude code", "music", "volume", "brightness", "shelf"]
         case .appSwitcher: return ["rcmd", "right command", "letter", "window switcher", "windows", "switch apps"]
-        case .keySounds: return ["keyboard", "typing", "mechanical", "click", "switch", "thock", "typewriter"]
         case .focusBlur: return ["blur", "focus", "dim", "windows", "distraction", "shake"]
         case .prompter: return ["teleprompter", "script", "speech", "presentation", "video", "read aloud"]
         case .settings: return ["preferences", "general", "appearance", "backup"]
@@ -251,7 +249,6 @@ extension ViewType {
         case .voiceAssistant: return "waveform.circle.fill"
         case .notch: return "rectangle.topthird.inset.filled"
         case .appSwitcher: return "command"
-        case .keySounds: return "keyboard.fill"
         case .focusBlur: return "camera.filters"
         case .prompter: return "text.viewfinder"
         case .settings: return "gearshape.fill"

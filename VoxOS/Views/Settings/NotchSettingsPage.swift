@@ -14,17 +14,13 @@ struct NotchSettingsPage: View {
     @AppStorage(DefaultsKeys.notchHUDEnabled) private var notchHUDEnabled = true
     @AppStorage(DefaultsKeys.notchHUDStyle) private var notchHUDStyle = NotchHUD.Style.bar.rawValue
     @AppStorage(DefaultsKeys.notchNotificationsEnabled) private var notchNotificationsEnabled = false
-    @AppStorage(DefaultsKeys.lockScreenWidgetsEnabled) private var lockScreenWidgetsEnabled = false
     @AppStorage(DefaultsKeys.notchHiddenFromCapture) private var notchHiddenFromCapture = false
-    @AppStorage(DefaultsKeys.notchDownloadsEnabled) private var notchDownloadsEnabled = true
     @AppStorage(DefaultsKeys.notchFocusEnabled) private var notchFocusEnabled = true
     @AppStorage(DefaultsKeys.notchMixerEnabled) private var notchMixerEnabled = true
     @AppStorage(DefaultsKeys.notchSoundOutputEnabled) private var notchSoundOutputEnabled = true
     @AppStorage(DefaultsKeys.notchSoundInputEnabled) private var notchSoundInputEnabled = true
-    @AppStorage(DefaultsKeys.notchMirrorEnabled) private var notchMirrorEnabled = true
     @AppStorage(DefaultsKeys.notchLyricsEnabled) private var notchLyricsEnabled = false
     @AppStorage(DefaultsKeys.notchRainEnabled) private var notchRainEnabled = true
-    @AppStorage(DefaultsKeys.notchUnreadEnabled) private var notchUnreadEnabled = true
     @AppStorage(DefaultsKeys.notchMeetingsEnabled) private var notchMeetingsEnabled = true
     @AppStorage(DefaultsKeys.meetingNotesEnabled) private var meetingNotesEnabled = false
     @AppStorage(DefaultsKeys.meetingNotesIncludeMicrophone) private var meetingNotesIncludeMicrophone = true
@@ -106,14 +102,6 @@ struct NotchSettingsPage: View {
                         }
                     }
                     if notchHomeEnabled {
-                        Toggle(isOn: $lockScreenWidgetsEnabled) {
-                            HStack(spacing: 2) {
-                                Text("Lock Screen Widgets")
-                                InfoTip(
-                                    "While the Mac is locked: what is playing, the next event, the weather and the battery, under the clock. Uses a private macOS call to draw above the lock screen, so a macOS update can stop it working."
-                                )
-                            }
-                        }
                         Toggle(isOn: $notchHomeInFullScreen) {
                             HStack(spacing: 2) {
                                 Text("Show in Full Screen")
@@ -222,14 +210,6 @@ struct NotchSettingsPage: View {
                             Text("Microphone Input")
                             InfoTip(
                                 "On the Sound page: switch the active microphone between built-in, AirPods and external microphones."
-                            )
-                        }
-                    }
-                    Toggle(isOn: $notchMirrorEnabled) {
-                        HStack(spacing: 2) {
-                            Text("Mirror")
-                            InfoTip(
-                                "On the Sound page: your camera as a mirror, only after a click and only while it is open."
                             )
                         }
                     }
@@ -342,26 +322,10 @@ struct NotchSettingsPage: View {
                             )
                         }
                     }
-                    Toggle(isOn: $notchDownloadsEnabled) {
-                        HStack(spacing: 2) {
-                            Text("Downloads")
-                            InfoTip(
-                                "A band with how far a download in the Downloads folder has got, and a notice when it is done."
-                            )
-                        }
-                    }
                     Toggle(isOn: $notchFocusEnabled) {
                         HStack(spacing: 2) {
                             Text("Focus")
                             InfoTip("A notice with the Focus's own name and symbol when one turns on or off.")
-                        }
-                    }
-                    Toggle(isOn: $notchUnreadEnabled) {
-                        HStack(spacing: 2) {
-                            Text("Unread Counts")
-                            InfoTip(
-                                "A notice when Mail, Messages or another app's unread badge in the Dock goes up, read from the Dock once a minute."
-                            )
                         }
                     }
                     Toggle(isOn: $notchRainEnabled) {

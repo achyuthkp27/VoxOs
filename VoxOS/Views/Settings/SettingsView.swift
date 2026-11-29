@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// Which page of settings: the voice assistant's, the notch's, the app switcher's, Key Sounds',
-/// Focus Blur's, Voice Prompter's, or the rest.
+/// Which page of settings: the voice assistant's, the notch's, the app switcher's, Focus Blur's,
+/// Voice Prompter's, or the rest.
 enum SettingsScope: Equatable {
     case voice
     case notch
     case appSwitcher
-    case keySounds
     case focusBlur
     case prompter
     case general
@@ -22,7 +21,6 @@ struct SettingsView: View {
         case .voice: VoiceSettingsPage()
         case .notch: NotchSettingsPage()
         case .appSwitcher: AppSwitcherSettingsPage()
-        case .keySounds: KeySoundsSettingsPage()
         case .focusBlur: FocusBlurSettingsPage()
         case .prompter: PrompterSettingsPage()
         case .general: GeneralSettingsPage()

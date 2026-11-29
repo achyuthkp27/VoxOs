@@ -71,12 +71,11 @@ SDK with `make local`.
 - **Level band** — `NotchHUD`: volume or brightness just changed with the keys, shown in the notch
   in place of macOS's pop-up (in the open card's top row while it is open).
 - **Sound page** — the page for the extras: per-app volume (`NotchMixer`, process taps),
-  the user's Shortcuts (`NotchShortcuts`) and the camera mirror
-  (`NotchMirror`, on request only), each behind its own switch, with keeping awake and pinning the
-  card.
+  the user's Shortcuts (`NotchShortcuts`), the sound output and the microphone, each behind its own
+  switch, with keeping awake and pinning the card.
 - **Notice** — a band that passes by itself: a device, Focus, Claude Code limits, a Codex or
-  Gemini CLI turn (`CodexActivity`, `GeminiActivity`), a CI result (`ClaudeCodeCIWatch`), rain
-  soon (`NotchRainWatch`), an unread count (`NotchUnread`) or a finished download.
+  Gemini CLI turn (`CodexActivity`, `GeminiActivity`), a CI result (`ClaudeCodeCIWatch`) or rain
+  soon (`NotchRainWatch`).
 - **Master switches** — `MasterSwitches`: the voice assistant and the notch, each switched off
   as a whole from the dashboard, the menu bar menu or its own Settings page.
 

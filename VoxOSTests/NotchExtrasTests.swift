@@ -165,7 +165,7 @@ struct NotchExtrasTests {
         #expect(NotchShelf.zipURL(for: source, exists: { _ in false }).lastPathComponent == "Report.pdf.zip")
     }
 
-    // MARK: Pushes, rain, unread, shortcuts
+    // MARK: Pushes, rain, shortcuts
 
     @Test func onlyARealPushStartsACIWatch() {
         #expect(ClaudeCodeCIWatch.isPush("git push"))
@@ -199,18 +199,11 @@ struct NotchExtrasTests {
         #expect(AgentWeather.summarize(dry)?["rain_in_minutes"] == nil)
     }
 
-    @Test func onlyACountThatRoseIsNews() {
-        #expect(NotchUnread.risen(from: ["Mail": 2], to: ["Mail": 4])?.0 == "Mail")
-        #expect(NotchUnread.risen(from: ["Mail": 4], to: ["Mail": 1]) == nil, "read some: nothing to say")
-        #expect(NotchUnread.risen(from: [:], to: ["Messages": 1])?.1 == 1)
-        #expect(NotchUnread.risen(from: ["Mail": 1, "Messages": 1], to: ["Mail": 2, "Messages": 5])?.0 == "Messages")
-    }
-
     // MARK: Sound page sections & devices
 
     @Test func soundPageSectionsHaveDistinctSymbolsAndLabels() {
         let sections = NotchSoundPage.Section.allCases
-        #expect(sections == [.apps, .output, .input, .mirror])
+        #expect(sections == [.apps, .output, .input])
         #expect(NotchSoundPage.Section.output.symbol == "speaker.wave.2")
         #expect(NotchSoundPage.Section.input.symbol == "mic")
         #expect(NotchSoundPage.Section.apps.symbol == "square.grid.2x2")

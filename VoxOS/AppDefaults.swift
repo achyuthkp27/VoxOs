@@ -76,21 +76,17 @@ enum AppDefaults {
             // Off: it reads every banner through Accessibility.
             DefaultsKeys.notchNotificationsEnabled: false,
             // Off: it draws over the lock screen through a private window server call.
-            DefaultsKeys.lockScreenWidgetsEnabled: false,
             // Off: a screenshot of a notch bug should show the notch.
             DefaultsKeys.notchHiddenFromCapture: false,
-            DefaultsKeys.notchDownloadsEnabled: true,
             DefaultsKeys.notchFocusEnabled: true,
             DefaultsKeys.notchMixerEnabled: true,
             DefaultsKeys.notchSoundOutputEnabled: true,
             DefaultsKeys.notchSoundInputEnabled: true,
             DefaultsKeys.notchSoundSection: "apps",
-            DefaultsKeys.notchMirrorEnabled: true,
             // Off: watching the clipboard is a wake-up a second, and what is copied is private.
             // Off: a lookup tells lrclib.net what is playing.
             DefaultsKeys.notchLyricsEnabled: false,
             DefaultsKeys.notchRainEnabled: true,
-            DefaultsKeys.notchUnreadEnabled: true,
             DefaultsKeys.notchPrivacyEnabled: true,
             // Needs Calendar access, which only the Calendar page asks for.
             DefaultsKeys.notchMeetingsEnabled: true,
@@ -104,16 +100,6 @@ enum AppDefaults {
             DefaultsKeys.notchMusicBarsEnabled: false,
             DefaultsKeys.notchMusicBarsOnBattery: true,
             RecorderDisplaySettingsKeys.showLiveTranscript: true,
-
-            // Key Sounds: off until asked for, as it listens to every key.
-            DefaultsKeys.keySoundsEnabled: false,
-            DefaultsKeys.keySoundsProfile: KeySoundSynth.Profile.redLinear.rawValue,
-            DefaultsKeys.keySoundsVolume: 0.6,
-            DefaultsKeys.keySoundsKeyUp: true,
-            DefaultsKeys.keySoundsStereo: true,
-            DefaultsKeys.keySoundsVaryPitch: true,
-            // On: clicks played through the speakers would be heard on a call or in a recording.
-            DefaultsKeys.keySoundsQuietWhileMicrophone: true,
 
             // Focus Blur: off until asked for.
             DefaultsKeys.focusBlurEnabled: false,

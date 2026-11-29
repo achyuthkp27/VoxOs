@@ -12,7 +12,6 @@ enum ViewType: String, CaseIterable, Identifiable {
     case voiceAssistant = "Voice Assistant"
     case notch = "Notch"
     case appSwitcher = "App Switcher"
-    case keySounds = "Key Sounds"
     case focusBlur = "Focus Blur"
     case prompter = "Voice Prompter"
     case settings = "Settings"
@@ -112,8 +111,6 @@ struct ContentView: View {
             SettingsView(scope: .notch)
         case .appSwitcher:
             SettingsView(scope: .appSwitcher)
-        case .keySounds:
-            SettingsView(scope: .keySounds)
         case .focusBlur:
             SettingsView(scope: .focusBlur)
         case .prompter:

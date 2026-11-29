@@ -3,15 +3,14 @@ import CoreAudio
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// One page for the extras, so they do not each take a page: each app's volume, the sound output,
-/// the microphone and the camera mirror (each when switched on in Settings), with keeping the Mac
-/// awake and pinning the card in its corner.
+/// One page for the extras, so they do not each take a page: each app's volume, the sound output
+/// and the microphone (each when switched on in Settings), with keeping the Mac awake and pinning
+/// the card in its corner.
 struct NotchSoundPage: View {
     enum Section: String, CaseIterable, Identifiable {
         case apps
         case output
         case input
-        case mirror
 
         var id: String { rawValue }
 
@@ -20,7 +19,6 @@ struct NotchSoundPage: View {
             case .apps: return "square.grid.2x2"
             case .output: return "speaker.wave.2"
             case .input: return "mic"
-            case .mirror: return "person.crop.square"
             }
         }
 
@@ -29,26 +27,21 @@ struct NotchSoundPage: View {
             case .apps: return "App volumes"
             case .output: return "Sound output"
             case .input: return "Microphone"
-            case .mirror: return "Mirror"
             }
         }
     }
 
-    /// Tall enough for three app rows, and for the camera to be seen.
+    /// Tall enough for three app rows.
     static var cardHeight: CGFloat { NotchWeatherPage.cardHeight }
 
     @ObservedObject var mixer: NotchMixer
-    @ObservedObject var mirror: NotchMirror
     @ObservedObject var keepAwake: NotchKeepAwake
     @ObservedObject private var audioDeviceManager = AudioDeviceManager.shared
     let pinned: Bool
     let onPin: () -> Void
-    /// Whether the mirror is the part shown, for the card's height.
-    var onMirrorShown: (Bool) -> Void = { _ in }
     @AppStorage(DefaultsKeys.notchMixerEnabled) private var appsOn = true
     @AppStorage(DefaultsKeys.notchSoundOutputEnabled) private var outputOn = true
     @AppStorage(DefaultsKeys.notchSoundInputEnabled) private var inputOn = true
-    @AppStorage(DefaultsKeys.notchMirrorEnabled) private var mirrorOn = true
     /// The preset applied during calls, by id; empty for none.
     @AppStorage(DefaultsKeys.notchCallPreset) private var callPreset = ""
     @AppStorage(DefaultsKeys.notchSoundSection) private var selectedSectionRaw = Section.apps.rawValue
@@ -59,7 +52,6 @@ struct NotchSoundPage: View {
             case .apps: return appsOn
             case .output: return outputOn
             case .input: return inputOn
-            case .mirror: return mirrorOn
             }
         }
     }
@@ -97,7 +89,6 @@ struct NotchSoundPage: View {
                 case .apps: apps
                 case .output: outputList
                 case .input: inputList
-                case .mirror: mirrorView
                 case nil:
                     Text("Switch on sound features in Settings → Notch Home")
                         .font(.app(size: 11))
@@ -112,18 +103,13 @@ struct NotchSoundPage: View {
         .padding(.bottom, NotchHome.Card.bottom)
         .onAppear {
             mixer.setVisible(shown == .apps)
-            onMirrorShown(shown == .mirror)
         }
-        .onChange(of: shown) { old, new in
+        .onChange(of: shown) { _, new in
             mixer.setVisible(new == .apps)
-            if old == .mirror { mirror.stop() }
-            onMirrorShown(new == .mirror)
         }
-        // Leaving the page, or the card closing, stops the camera and the app list's listening.
+        // Leaving the page, or the card closing, stops the app list's listening.
         .onDisappear {
             mixer.setVisible(false)
-            mirror.stop()
-            onMirrorShown(false)
         }
     }
 
@@ -203,39 +189,6 @@ struct NotchSoundPage: View {
     @ViewBuilder
     private var inputList: some View {
         NotchSoundInputList(audioDeviceManager: audioDeviceManager)
-    }
-
-    // MARK: Mirror
-
-    @ViewBuilder
-    private var mirrorView: some View {
-        switch mirror.state {
-        case .on:
-            NotchMirrorPreview(layer: mirror.previewLayer)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        case .starting:
-            ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .off:
-            VStack(spacing: 6) {
-                Text("A mirror, before a call. The camera stays off until you ask.")
-                    .font(.app(size: 11))
-                    .foregroundStyle(.white.opacity(0.5))
-                NotchChip(title: String(localized: "Show the camera"), prominent: true) { mirror.start() }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .denied:
-            VStack(spacing: 6) {
-                Text("Camera access is off").font(.app(size: 11)).foregroundStyle(.white.opacity(0.5))
-                NotchChip(title: String(localized: "Open Settings")) {
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .noCamera:
-            NotchPageHint(symbol: "video.slash", text: "No camera found")
-        }
     }
 }
 

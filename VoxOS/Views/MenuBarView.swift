@@ -22,7 +22,6 @@ struct MenuBarView: View {
     @AppStorage(DefaultsKeys.hasCompletedOnboardingV2) private var hasCompletedOnboardingV2 = false
     @AppStorage(DefaultsKeys.voiceAssistantEnabled) private var voiceEnabled = true
     @AppStorage(DefaultsKeys.notchMasterEnabled) private var notchEnabled = true
-    @AppStorage(DefaultsKeys.keySoundsEnabled) private var keySoundsEnabled = false
     @AppStorage(DefaultsKeys.focusBlurEnabled) private var focusBlurEnabled = false
 
     var body: some View {
@@ -93,7 +92,6 @@ struct MenuBarView: View {
                 NotchNotes.showInNotch()
             }
             .disabled(!notchEnabled)
-            Toggle("Key Sounds", isOn: $keySoundsEnabled)
             Toggle("Focus Blur", isOn: $focusBlurEnabled)
             Button(prompter.isShown ? "Close Prompter" : "Show Prompter") { prompter.toggle() }
 
