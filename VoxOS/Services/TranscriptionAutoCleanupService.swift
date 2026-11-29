@@ -2,13 +2,14 @@ import Foundation
 import OSLog
 import SwiftData
 
-class TranscriptionAutoCleanupService {
+@MainActor
+final class TranscriptionAutoCleanupService {
     static let shared = TranscriptionAutoCleanupService()
 
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "TranscriptionAutoCleanupService")
     private var modelContext: ModelContext?
 
-    private var recordingsDirectory: URL {
+    nonisolated private var recordingsDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("com.achyuthkp.VoxOS")
             .appendingPathComponent("Recordings")
@@ -28,9 +29,9 @@ class TranscriptionAutoCleanupService {
 
         if UserDefaults.standard.bool(forKey: CleanupSettingsKeys.isTranscriptionCleanupEnabled) {
             Task { [weak self] in
-                guard let self = self, let modelContext = self.modelContext else { return }
-                await self.sweepOldTranscriptions(modelContext: modelContext)
-                await self.cleanupOrphanAudioFiles(modelContext: modelContext)
+                guard let self = self, let container = self.modelContext?.container else { return }
+                await self.sweepOldTranscriptions(container: container)
+                await self.cleanupOrphanAudioFiles(container: container)
             }
         }
     }
@@ -40,7 +41,7 @@ class TranscriptionAutoCleanupService {
     }
 
     func runManualCleanup(modelContext: ModelContext) async {
-        await sweepOldTranscriptions(modelContext: modelContext)
+        await sweepOldTranscriptions(container: modelContext.container)
     }
 
     @objc private func handleTranscriptionCompleted(_ notification: Notification) {
@@ -49,10 +50,10 @@ class TranscriptionAutoCleanupService {
 
         let minutes = UserDefaults.standard.integer(forKey: CleanupSettingsKeys.transcriptionRetentionMinutes)
         if minutes > 0 {
-            if let modelContext = self.modelContext {
+            if let container = self.modelContext?.container {
                 Task { [weak self] in
                     guard let self = self else { return }
-                    await self.sweepOldTranscriptions(modelContext: modelContext)
+                    await self.sweepOldTranscriptions(container: container)
                 }
             }
             return
@@ -85,7 +86,8 @@ class TranscriptionAutoCleanupService {
         }
     }
 
-    private func sweepOldTranscriptions(modelContext: ModelContext) async {
+    /// Runs in its own background context, made from the container.
+    nonisolated private func sweepOldTranscriptions(container: ModelContainer) async {
         guard UserDefaults.standard.bool(forKey: CleanupSettingsKeys.isTranscriptionCleanupEnabled) else {
             return
         }
@@ -95,7 +97,7 @@ class TranscriptionAutoCleanupService {
 
         let cutoffDate = Date().addingTimeInterval(TimeInterval(-effectiveMinutes * 60))
 
-        let modelContainer = await MainActor.run { modelContext.container }
+        let modelContainer = container
 
         do {
             let backgroundContext = ModelContext(modelContainer)
@@ -134,12 +136,12 @@ class TranscriptionAutoCleanupService {
     }
 
     /// Deletes audio files in Recordings directory that have no corresponding Transcription record
-    private func cleanupOrphanAudioFiles(modelContext: ModelContext) async {
+    nonisolated private func cleanupOrphanAudioFiles(container: ModelContainer) async {
         guard UserDefaults.standard.bool(forKey: CleanupSettingsKeys.isTranscriptionCleanupEnabled) else {
             return
         }
 
-        let modelContainer = await MainActor.run { modelContext.container }
+        let modelContainer = container
 
         do {
             let backgroundContext = ModelContext(modelContainer)

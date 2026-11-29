@@ -36,7 +36,7 @@ struct WhisperModelFile: Identifiable {
 
 // MARK: - Private download task delegate
 
-private class TaskDelegate: NSObject, URLSessionTaskDelegate {
+private final class TaskDelegate: NSObject, URLSessionTaskDelegate {
     private let continuation: CheckedContinuation<Void, Never>
     private let finished = ManagedAtomic(false)
 
@@ -166,7 +166,7 @@ class WhisperModelManager: ObservableObject {
             }
             let observationBox = ObservationBox()
 
-            func finishOnce(_ result: Result<Data, Error>) {
+            @Sendable func finishOnce(_ result: Result<Data, Error>) {
                 if finished.exchange(true, ordering: .acquiring) == false {
                     observationBox.observation?.invalidate()
                     continuation.resume(with: result)
@@ -199,18 +199,21 @@ class WhisperModelManager: ObservableObject {
 
             task.resume()
 
-            var lastUpdateTime = Date()
-            var lastProgressValue: Double = 0
+            // The last progress shown and when: KVO reports from URLSession's threads.
+            let lastShown = OSAllocatedUnfairLock(initialState: (time: Date(), value: 0.0))
 
             observationBox.observation = task.progress.observe(\.fractionCompleted) { progress, _ in
                 let currentTime = Date()
-                let timeSinceLastUpdate = currentTime.timeIntervalSince(lastUpdateTime)
                 let currentProgress = round(progress.fractionCompleted * 100) / 100
+                let shouldShow = lastShown.withLock { last in
+                    guard currentTime.timeIntervalSince(last.time) >= 0.5,
+                        abs(currentProgress - last.value) >= 0.01
+                    else { return false }
+                    last = (currentTime, currentProgress)
+                    return true
+                }
 
-                if timeSinceLastUpdate >= 0.5 && abs(currentProgress - lastProgressValue) >= 0.01 {
-                    lastUpdateTime = currentTime
-                    lastProgressValue = currentProgress
-
+                if shouldShow {
                     DispatchQueue.main.async {
                         self.downloadProgress[progressKey] = currentProgress
                     }
@@ -388,7 +391,7 @@ class WhisperModelManager: ObservableObject {
         let destinationURL = modelsDirectory.appendingPathComponent("\(baseName).bin")
 
         if FileManager.default.fileExists(atPath: destinationURL.path) {
-            await NotificationManager.shared.showNotification(
+            NotificationManager.shared.showNotification(
                 title: String(format: String(localized: "A model named %@.bin already exists"), baseName),
                 type: .warning,
                 duration: 4.0
@@ -405,14 +408,14 @@ class WhisperModelManager: ObservableObject {
 
             onModelsChanged?()
 
-            await NotificationManager.shared.showNotification(
+            NotificationManager.shared.showNotification(
                 title: String(format: String(localized: "Imported %@"), destinationURL.lastPathComponent),
                 type: .success,
                 duration: 3.0
             )
         } catch {
             logError("Failed to import local model", error)
-            await NotificationManager.shared.showNotification(
+            NotificationManager.shared.showNotification(
                 title: String(format: String(localized: "Failed to import model: %@"), error.localizedDescription),
                 type: .error,
                 duration: 5.0

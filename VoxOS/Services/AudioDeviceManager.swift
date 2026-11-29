@@ -17,6 +17,7 @@ enum AudioInputMode: String, CaseIterable {
     case prioritized = "Prioritized"
 }
 
+@MainActor
 class AudioDeviceManager: ObservableObject {
     let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "AudioDeviceManager")
     @Published var availableDevices: [(id: AudioDeviceID, uid: String, name: String)] = []
@@ -587,8 +588,9 @@ class AudioDeviceManager: ObservableObject {
         guard deviceID != 0 else { return nil }
 
         var address = createPropertyAddress(selector: selector, scope: scope)
-        var propertySize = UInt32(MemoryLayout<CFString?>.size)
-        var property: CFString?
+        var propertySize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        // Core Audio returns the string retained; the caller owns it.
+        var property: Unmanaged<CFString>?
 
         let status = AudioObjectGetPropertyData(
             deviceID,
@@ -606,7 +608,7 @@ class AudioDeviceManager: ObservableObject {
             return nil
         }
 
-        return property
+        return property?.takeRetainedValue()
     }
 
     func getUInt32DeviceProperty(
