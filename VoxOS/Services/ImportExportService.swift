@@ -3,6 +3,7 @@ import Foundation
 import SwiftData
 import UniformTypeIdentifiers
 
+@MainActor
 private final class BackupOptions: NSObject {
     let view: NSView
 
@@ -102,7 +103,8 @@ private final class BackupOptions: NSObject {
     }
 }
 
-class ImportExportService {
+@MainActor
+final class ImportExportService {
     static let shared = ImportExportService()
     private let currentSettingsVersion: String
 

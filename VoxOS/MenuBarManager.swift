@@ -2,6 +2,7 @@ import AppKit
 import SwiftData
 import SwiftUI
 
+@MainActor
 class MenuBarManager: ObservableObject {
     @Published var isMenuBarOnly: Bool {
         didSet {

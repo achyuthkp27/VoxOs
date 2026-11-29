@@ -10,6 +10,7 @@ enum AppWindowID {
     static let main = "main"
 }
 
+@MainActor
 enum WindowDiagnostics {
     static func visibleUserFacingWindows(excluding excludedWindow: NSWindow? = nil) -> [NSWindow] {
         NSApplication.shared.windows.filter { window in
@@ -38,6 +39,7 @@ enum MenuBarOnlyPreference {
     }
 }
 
+@MainActor
 enum AppPresentationPolicy {
     static func activateForUserFacingWindow() {
         NSApplication.shared.setActivationPolicy(.regular)
@@ -75,6 +77,7 @@ enum AppPresentationPolicy {
     }
 }
 
+@MainActor
 class WindowManager: NSObject {
     static let shared = WindowManager()
 

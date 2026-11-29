@@ -1,6 +1,7 @@
 import Foundation
 
 /// Opens a main-window tab from contexts with no view hierarchy, such as a notification action.
+@MainActor
 enum ModeSetupNavigator {
     static func openModesSettings() {
         MainWindowNavigator.open(destination: .modes)
@@ -11,12 +12,14 @@ enum ModeSetupNavigator {
     }
 }
 
+@MainActor
 enum AudioSetupNavigator {
     static func openAudioSettings() {
         MainWindowNavigator.open(destination: .audio)
     }
 }
 
+@MainActor
 private enum MainWindowNavigator {
     static func open(destination: ViewType) {
         MainWindowNavigation.shared.navigate(to: destination)

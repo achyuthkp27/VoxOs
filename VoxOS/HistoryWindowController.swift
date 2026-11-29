@@ -2,6 +2,7 @@ import AppKit
 import SwiftData
 import SwiftUI
 
+@MainActor
 class HistoryWindowController: NSObject, NSWindowDelegate {
     static let shared = HistoryWindowController()
 
