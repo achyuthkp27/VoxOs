@@ -16,7 +16,6 @@ enum ViewType: String, CaseIterable, Identifiable {
     case focusBlur = "Focus Blur"
     case prompter = "Voice Prompter"
     case settings = "Settings"
-    case license = "VoxOS Pro"
 
     var id: String { rawValue }
 }
@@ -121,8 +120,6 @@ struct ContentView: View {
             SettingsView(scope: .prompter)
         case .settings:
             SettingsView()
-        case .license:
-            LicenseManagementView()
         }
     }
 }

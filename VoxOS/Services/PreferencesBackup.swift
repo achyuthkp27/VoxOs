@@ -110,9 +110,8 @@ struct PreferencesBackup: Codable, Equatable {
         DefaultsKeys.notchAppNotes,
         // A pause for now, not a preference
         DefaultsKeys.notchQuietUntil,
-        // Secrets and licensing
-        DefaultsKeys.agentLinearAPIToken, DefaultsKeys.voxOSLicenseRequiresActivation,
-        DefaultsKeys.voxOSActivationsLimit, DefaultsKeys.voxOSDeviceIdentifier,
+        // Secrets
+        DefaultsKeys.agentLinearAPIToken,
     ]
 
     /// Applied through `MasterSwitches` rather than written, so what they switch follows.

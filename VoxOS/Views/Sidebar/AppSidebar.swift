@@ -193,12 +193,9 @@ extension ViewType {
     /// Every page the sidebar lists, in sidebar order (which is also ⌘1…⌘7 order).
     static var navigationItems: [ViewType] { NavigationSection.allCases.flatMap(\.items) }
 
-    /// Reachable by navigation but deliberately absent from the sidebar (personal build: no licensing).
-    fileprivate static let hiddenItems: [ViewType] = [.license]
-
     fileprivate static func assertSidebarItemsCoverAllCases() {
         #if DEBUG
-            let sidebarItems = navigationItems + hiddenItems
+            let sidebarItems = navigationItems
             assert(Set(sidebarItems) == Set(allCases) && sidebarItems.count == allCases.count)
         #endif
     }
@@ -219,7 +216,6 @@ extension ViewType {
         case .focusBlur: return String(localized: "Focus Blur")
         case .prompter: return String(localized: "Voice Prompter")
         case .settings: return String(localized: "Settings")
-        case .license: return String(localized: "VoxOS Pro")
         }
     }
 
@@ -240,7 +236,6 @@ extension ViewType {
         case .focusBlur: return ["blur", "focus", "dim", "windows", "distraction", "shake"]
         case .prompter: return ["teleprompter", "script", "speech", "presentation", "video", "read aloud"]
         case .settings: return ["preferences", "general", "appearance", "backup"]
-        case .license: return ["pro", "license"]
         }
     }
 
@@ -260,7 +255,6 @@ extension ViewType {
         case .focusBlur: return "camera.filters"
         case .prompter: return "text.viewfinder"
         case .settings: return "gearshape.fill"
-        case .license: return "sparkles"
         }
     }
 

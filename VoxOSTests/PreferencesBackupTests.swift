@@ -102,7 +102,7 @@ struct PreferencesBackupTests {
 
     @Test func settingsLeftOutAreNotExported() {
         let backup = PreferencesBackup.current(from: [
-            DefaultsKeys.voxOSDeviceIdentifier: "device", DefaultsKeys.hasCompletedOnboardingV2: true,
+            DefaultsKeys.agentLinearAPIToken: "token", DefaultsKeys.hasCompletedOnboardingV2: true,
             DefaultsKeys.claudeCodeEnabled: true, "SomethingElse": 1,
         ])
         #expect(backup.values.isEmpty)
