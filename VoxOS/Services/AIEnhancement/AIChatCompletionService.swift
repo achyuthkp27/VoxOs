@@ -99,7 +99,7 @@ extension AIService {
 
     /// "try again in 7.5s", "in 1m2.3s", "in 859.5ms". The millisecond form used to be read as
     /// minutes, which turned a sub-second wait into the 8 s cap.
-    static func retryAfterSeconds(in message: String) -> Double? {
+    nonisolated static func retryAfterSeconds(in message: String) -> Double? {
         let lower = message.lowercased()
         guard let range = lower.range(of: "try again in ") else { return nil }
         let rest = lower[range.upperBound...]

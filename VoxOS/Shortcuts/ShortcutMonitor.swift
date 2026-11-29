@@ -3,7 +3,8 @@ import CoreGraphics
 import Foundation
 import os
 
-final class ShortcutMonitor {
+// Shared by the event tap's thread and the main thread: its state is behind `stateLock`.
+final class ShortcutMonitor: @unchecked Sendable {
     enum EventKind {
         case keyDown
         case keyUp
@@ -28,9 +29,9 @@ final class ShortcutMonitor {
 
     private struct Registration {
         var interruptibleActions: Set<ShortcutAction>
-        var onKeyDown: (ShortcutAction, TimeInterval) -> Void
-        var onKeyUp: (ShortcutAction, TimeInterval) -> Void
-        var onShortcutInterrupted: ((ShortcutAction, TimeInterval) -> Void)?
+        var onKeyDown: @MainActor (ShortcutAction, TimeInterval) -> Void
+        var onKeyUp: @MainActor (ShortcutAction, TimeInterval) -> Void
+        var onShortcutInterrupted: (@MainActor (ShortcutAction, TimeInterval) -> Void)?
     }
 
     private var shortcuts: [ShortcutAction: ShortcutState] = [:]
@@ -121,9 +122,9 @@ final class ShortcutMonitor {
         owner: Owner,
         shortcuts: [ShortcutAction: Shortcut],
         interruptibleActions: Set<ShortcutAction> = [],
-        onKeyDown: @escaping (ShortcutAction, TimeInterval) -> Void,
-        onKeyUp: @escaping (ShortcutAction, TimeInterval) -> Void,
-        onShortcutInterrupted: ((ShortcutAction, TimeInterval) -> Void)? = nil
+        onKeyDown: @escaping @MainActor (ShortcutAction, TimeInterval) -> Void,
+        onKeyUp: @escaping @MainActor (ShortcutAction, TimeInterval) -> Void,
+        onShortcutInterrupted: (@MainActor (ShortcutAction, TimeInterval) -> Void)? = nil
     ) {
         stateLock.withLock {
             // A settings change (or the launch-time refresh burst) can land while a shortcut is
@@ -299,8 +300,8 @@ final class ShortcutMonitor {
     func configureForTesting(
         shortcuts: [ShortcutAction: Shortcut],
         interruptibleActions: Set<ShortcutAction> = [],
-        onKeyDown: @escaping (ShortcutAction, TimeInterval) -> Void,
-        onKeyUp: @escaping (ShortcutAction, TimeInterval) -> Void
+        onKeyDown: @escaping @MainActor (ShortcutAction, TimeInterval) -> Void,
+        onKeyUp: @escaping @MainActor (ShortcutAction, TimeInterval) -> Void
     ) {
         teardownTap()
         stateLock.withLock {

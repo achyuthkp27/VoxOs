@@ -188,6 +188,7 @@ struct OllamaRefreshResult {
     let errorMessage: String?
 }
 
+@MainActor
 class AIService: ObservableObject {
     @Published var apiKey: String = ""
     @Published var isAPIKeyValid: Bool = false

@@ -5,10 +5,13 @@ import SwiftData
 private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "AudioCleanupManager")
 
 /// A utility class that manages automatic cleanup of audio files while preserving transcript data
-class AudioCleanupManager {
+@MainActor
+final class AudioCleanupManager {
     static let shared = AudioCleanupManager()
 
     private var cleanupTimer: Timer?
+    /// The context the daily timer cleans up in.
+    private var cleanupContext: ModelContext?
     private let cleanupCheckInterval: TimeInterval = 86400  // Check once per day (in seconds)
 
     private init() {}
@@ -19,9 +22,11 @@ class AudioCleanupManager {
         cleanupTimer?.invalidate()
 
         // Schedule regular cleanup
+        cleanupContext = modelContext
         cleanupTimer = Timer.scheduledTimer(withTimeInterval: cleanupCheckInterval, repeats: true) { [weak self] _ in
-            Task { [weak self] in
-                await self?.runAutomaticCleanupIfNeeded(modelContext: modelContext)
+            Task { @MainActor [weak self] in
+                guard let self, let context = self.cleanupContext else { return }
+                await self.runAutomaticCleanupIfNeeded(modelContext: context)
             }
         }
     }
@@ -59,8 +64,8 @@ class AudioCleanupManager {
         }
 
         do {
-            // Execute SwiftData operations on the main thread
-            return try await MainActor.run {
+            // SwiftData work runs on the main actor, where this class is.
+            return try {
                 // Create a predicate to find transcriptions with audio files older than the cutoff date
                 let descriptor = FetchDescriptor<Transcription>(
                     predicate: #Predicate<Transcription> { transcription in
@@ -91,7 +96,7 @@ class AudioCleanupManager {
                 }
 
                 return (fileCount, totalSize, eligibleTranscriptions)
-            }
+            }()
         } catch {
             // Returning empty here shows the user "nothing to clean up", which is
             // indistinguishable from a healthy empty result — so say so in the log.
@@ -117,7 +122,7 @@ class AudioCleanupManager {
 
         do {
             // SwiftData work stays on the main context; only ids and URLs leave it.
-            let candidates: [(id: PersistentIdentifier, url: URL)] = try await MainActor.run {
+            let candidates: [(id: PersistentIdentifier, url: URL)] = try {
                 let descriptor = FetchDescriptor<Transcription>(
                     predicate: #Predicate<Transcription> { transcription in
                         transcription.timestamp < cutoffDate && transcription.audioFileURL != nil
@@ -130,7 +135,7 @@ class AudioCleanupManager {
                     }
                     return (id: transcription.persistentModelID, url: url)
                 }
-            }
+            }()
             guard !candidates.isEmpty else { return }
 
             // File removal is the slow part of a large sweep and used to run on the main thread
@@ -150,12 +155,10 @@ class AudioCleanupManager {
             }.value
             guard !deletedIds.isEmpty else { return }
 
-            try await MainActor.run {
-                for id in deletedIds {
-                    (modelContext.model(for: id) as? Transcription)?.audioFileURL = nil
-                }
-                try modelContext.save()
+            for id in deletedIds {
+                (modelContext.model(for: id) as? Transcription)?.audioFileURL = nil
             }
+            try modelContext.save()
         } catch {
             // Cleanup is non-critical, so this stays non-fatal — but it ran on a timer with
             // nobody watching, and swallowing it meant a permanently failing cleanup was
@@ -184,10 +187,10 @@ class AudioCleanupManager {
     func runCleanupForTranscriptions(modelContext: ModelContext, transcriptions: [Transcription]) async -> (
         deletedCount: Int, errorCount: Int
     ) {
-        // Execute SwiftData operations on the main thread. Nothing in here throws — the
+        // SwiftData work runs on the main actor, where this class is. Nothing in here throws — the
         // previous `try await` wrapped it in a `catch` that returned (0, 0), which would
         // have reported a wholesale failure as "deleted nothing, nothing went wrong".
-        return await MainActor.run {
+        return {
             var deletedCount = 0
             var errorCount = 0
 
@@ -219,7 +222,7 @@ class AudioCleanupManager {
             }
 
             return (deletedCount, errorCount)
-        }
+        }()
     }
 
     /// Format file size in human-readable form
