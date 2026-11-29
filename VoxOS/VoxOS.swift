@@ -40,7 +40,7 @@ struct VoxOSApp: App {
         URLCache.shared = URLCache(memoryCapacity: 0, diskCapacity: 0)
 
         AppDefaults.registerDefaults()
-        AppLanguagePreference.applyStored()
+        AppLanguageOverride.removeIfSet()
         AppAppearancePreference.applyStored()
         OnboardingV2Migration.prepareIfNeeded()
 

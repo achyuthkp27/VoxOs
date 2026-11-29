@@ -16,10 +16,7 @@ struct GeneralSettingsPage: View {
     @AppStorage(DefaultsKeys.hasCompletedOnboardingV2) private var hasCompletedOnboardingV2 = false
     @AppStorage(AppAppearancePreference.userDefaultsKey) private var appAppearancePreference = AppAppearancePreference
         .system
-    @AppStorage(AppLanguagePreference.userDefaultsKey) private var appLanguagePreference = AppLanguagePreference
-        .systemValue
     @State private var showResetOnboardingAlert = false
-    @State private var showLanguageRestartAlert = false
     @State private var settingsSearch = ""
 
     private var search: SettingsSearchMatcher { SettingsSearchMatcher(query: settingsSearch) }
@@ -73,22 +70,6 @@ struct GeneralSettingsPage: View {
                         newValue.apply()
                     }
 
-                    Picker("Language", selection: $appLanguagePreference) {
-                        ForEach(AppLanguagePreference.availableOptions) { option in
-                            Text(option.displayName).tag(option.id)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .onChange(of: appLanguagePreference) { oldValue, newValue in
-                        guard oldValue != newValue else { return }
-                        let normalizedValue = AppLanguagePreference.normalizedRawValue(newValue)
-                        if normalizedValue != newValue {
-                            appLanguagePreference = normalizedValue
-                            return
-                        }
-                        AppLanguagePreference.apply(rawValue: normalizedValue)
-                        showLanguageRestartAlert = true
-                    }
                 } header: {
                     Text("Appearance")
                 }
@@ -149,11 +130,6 @@ struct GeneralSettingsPage: View {
             }
         } message: {
             Text("You'll see the introduction screens again the next time you launch the app.")
-        }
-        .alert("Restart VoxOS to Apply Language", isPresented: $showLanguageRestartAlert) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Your language change will take full effect after you quit and reopen VoxOS.")
         }
     }
 }

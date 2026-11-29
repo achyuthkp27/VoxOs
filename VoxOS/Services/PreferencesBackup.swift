@@ -82,7 +82,7 @@ struct PreferencesBackup: Codable, Equatable {
         DefaultsKeys.appSwitcherEnabled, DefaultsKeys.appSwitcherLetters, DefaultsKeys.windowSwitcherEnabled,
         DefaultsKeys.appSwitcherTrigger, DefaultsKeys.appSwitcherIgnoredApps, DefaultsKeys.appSwitcherSameLetterHides,
         DefaultsKeys.appSwitcherShowsLetters, AppAppearancePreference.userDefaultsKey,
-        AppLanguagePreference.userDefaultsKey, CleanupSettingsKeys.isTranscriptionCleanupEnabled,
+        CleanupSettingsKeys.isTranscriptionCleanupEnabled,
         CleanupSettingsKeys.transcriptionRetentionMinutes, CleanupSettingsKeys.isAudioCleanupEnabled,
         CleanupSettingsKeys.audioRetentionPeriod, DefaultsKeys.customPrompts,
     ]

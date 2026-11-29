@@ -4,7 +4,7 @@ import Foundation
 ///
 /// `labels` are text the section shows, written exactly as in the view so a test can check each
 /// one is still on screen; a label with a value in it is written up to the value. `synonyms` are
-/// other words people search with. Labels are also matched in the app's language.
+/// other words people search with.
 enum SettingsSection: CaseIterable, Hashable {
     case shortcuts, additionalShortcuts, recorder, pasting, transcription, agent, mcp, systemAudio
     case notchLook, notchHome, notchPages, notchMusic, notchSound, notchNotices, claudeCode
@@ -127,7 +127,7 @@ enum SettingsSection: CaseIterable, Hashable {
                 "Reset Onboarding",
             ]
         case .appearance:
-            return ["Appearance", "Language"]
+            return ["Appearance"]
         case .backup:
             return ["Backup", "Export Settings", "Export", "Import Settings", "Import"]
         case .diagnostics:
