@@ -52,6 +52,7 @@ for macOS permissions again after a rebuild.
 - `make dev` — build, install and launch the app
 - `make run` — launch the installed app
 - `make test` — run the test suite (see "Development" in the README)
+- `make snapshots` — draw the snapshot tests' reference images again, after a change to how something should look; check each changed image before committing it
 - `make lint` / `make format` — check or apply swift-format
 - `make hooks` — run `make lint` before every `git push` (once per clone)
 - `make release` — build the signed DMG and Sparkle appcast from `release-notes/<version>.html`

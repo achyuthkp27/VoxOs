@@ -38,7 +38,7 @@ LOCAL_CODESIGN_IDENTITY ?=
 # lying around in ~/Downloads for Spotlight to index.
 INSTALL_PATH ?= /Applications/VoxOS.app
 
-.PHONY: parakeet-redux all clean whisper setup build local check healthcheck help dev run release release-setup test lint format hooks
+.PHONY: parakeet-redux all clean whisper setup build local check healthcheck help dev run release release-setup test snapshots lint format hooks
 
 # Default target
 all: check build
@@ -196,6 +196,7 @@ help:
 	@echo "    LOCAL_CODESIGN_IDENTITY=<SHA or name> overrides automatic Apple Development detection"
 	@echo "  run                Launch the installed VoxOS app"
 	@echo "  test               Run the unit tests"
+	@echo "  snapshots          Draw the reference images again, after a change to how something should look"
 	@echo "  lint               Check formatting with swift-format"
 	@echo "  format             Reformat sources in place with swift-format"
 	@echo "  hooks              Run lint before every git push"
@@ -210,6 +211,14 @@ help:
 # The full xcodebuild log lands in $(TEST_DERIVED_DATA)/test.log; the console shows
 # build errors and test failures, and the run is scored from the .xcresult bundle
 # (the console stream omits most swift-testing cases).
+# What `make test` runs: everything, or one suite (TEST_ONLY=VoxOSTests/NotchSnapshotTests).
+TEST_ONLY ?= VoxOSTests
+
+# Draws the snapshot tests' reference images again. Look at each changed image before committing it.
+snapshots:
+	@TEST_RUNNER_VOXOS_RECORD_SNAPSHOTS=1 $(MAKE) test TEST_ONLY=VoxOSTests/NotchSnapshotTests
+	@git status --short VoxOSTests/Snapshots
+
 test: check
 	@$(UNREGISTER_TEST_APPS)
 	@mkdir -p $(TEST_DERIVED_DATA) && touch $(TEST_DERIVED_DATA)/.metadata_never_index
@@ -223,7 +232,7 @@ test: check
 	xcodebuild test -project VoxOS.xcodeproj -scheme VoxOS -destination 'platform=macOS' \
 		-derivedDataPath $(TEST_DERIVED_DATA) -xcconfig LocalBuild.xcconfig \
 		-resultBundlePath $(TEST_RESULT_BUNDLE) \
-		-skipPackagePluginValidation -skipMacroValidation -only-testing:VoxOSTests \
+		-skipPackagePluginValidation -skipMacroValidation -only-testing:$(TEST_ONLY) \
 		LOCAL_CODE_SIGN_IDENTITY="$${SIGNING_IDENTITY:--}" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM="" \
 		CODE_SIGN_ENTITLEMENTS="$(CURDIR)/VoxOS/VoxOS.local.entitlements" \
 		SWIFT_ACTIVE_COMPILATION_CONDITIONS='$$(inherited) LOCAL_BUILD' ENABLE_TESTABILITY=YES \
