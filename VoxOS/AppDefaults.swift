@@ -15,6 +15,7 @@ enum RecorderDisplaySettingsKeys {
 
 enum AppDefaults {
     static func registerDefaults() {
+        UserDefaults.standard.register(defaults: NotchSettings.all.registeredDefaults)
         UserDefaults.standard.register(defaults: [
             // Onboarding & General
             // The test host has fresh defaults; without this it opens onboarding, which asks for permissions.
@@ -43,8 +44,6 @@ enum AppDefaults {
             DefaultsKeys.selectedLanguage: "en",
             DefaultsKeys.appendTrailingSpace: true,
             DefaultsKeys.recorderType: "notch",
-            DefaultsKeys.notchMaterial: NotchDesign.Material.liquidGlass.rawValue,
-            DefaultsKeys.notchIdleTabEnabled: false,
             // On by default so the feature is not silently removed; the cost of leaving it on
             // is a global mouse-move monitor, which is why it can be switched off.
             DefaultsKeys.edgeHistoryEnabled: true,
@@ -63,41 +62,10 @@ enum AppDefaults {
             // Off: it edits another tool's settings.
             DefaultsKeys.claudeCodeUsageEnabled: false,
             DefaultsKeys.claudeCodeCIEnabled: true,
-            DefaultsKeys.notchHomeEnabled: true,
-            DefaultsKeys.notchDeviceAlertsEnabled: true,
-            DefaultsKeys.notchHomeInFullScreen: false,
-            // Off: the notch stays on the display with one (or, with none, the menu bar's).
-            DefaultsKeys.notchFollowsActiveDisplay: false,
             DefaultsKeys.voiceAssistantEnabled: true,
-            DefaultsKeys.notchMasterEnabled: true,
-            DefaultsKeys.notchHUDEnabled: true,
-            DefaultsKeys.notchHUDStyle: NotchHUD.Style.bar.rawValue,
-            // Off: it reads every banner through Accessibility.
-            DefaultsKeys.notchNotificationsEnabled: false,
-            // Off: it draws over the lock screen through a private window server call.
-            // Off: a screenshot of a notch bug should show the notch.
-            DefaultsKeys.notchHiddenFromCapture: false,
-            DefaultsKeys.notchFocusEnabled: true,
-            DefaultsKeys.notchMixerEnabled: true,
-            DefaultsKeys.notchSoundOutputEnabled: true,
-            DefaultsKeys.notchSoundInputEnabled: true,
-            DefaultsKeys.notchSoundSection: "apps",
-            // Off: watching the clipboard is a wake-up a second, and what is copied is private.
-            // Off: a lookup tells lrclib.net what is playing.
-            DefaultsKeys.notchLyricsEnabled: false,
-            DefaultsKeys.notchRainEnabled: true,
-            DefaultsKeys.notchPrivacyEnabled: true,
-            // Needs Calendar access, which only the Calendar page asks for.
-            DefaultsKeys.notchMeetingsEnabled: true,
             DefaultsKeys.meetingNotesIncludeMicrophone: true,
             DefaultsKeys.meetingNotesLiveTranscript: true,
-            DefaultsKeys.meetingNotesToNotes: true,
             DefaultsKeys.meetingActionsToReminders: false,
-            DefaultsKeys.notchFreeTimeEnabled: false,
-            DefaultsKeys.notchMusicEnabled: true,
-            // Off: listening to the sound output turns on macOS's purple recording dot.
-            DefaultsKeys.notchMusicBarsEnabled: false,
-            DefaultsKeys.notchMusicBarsOnBattery: true,
             RecorderDisplaySettingsKeys.showLiveTranscript: true,
 
             // Focus Blur: off until asked for.

@@ -52,7 +52,7 @@ enum NotchDesign {
     // MARK: Material
 
     /// Liquid Glass is the default. Solid black is the quiet alternative.
-    enum Material: String, CaseIterable, Identifiable {
+    enum Material: String, CaseIterable, Identifiable, SettingValue {
         case liquidGlass
         case solidBlack
 
@@ -63,8 +63,6 @@ enum NotchDesign {
             case .solidBlack: return String(localized: "Solid Black")
             }
         }
-
-        static func resolve(_ raw: String?) -> Material { raw.flatMap(Material.init(rawValue:)) ?? .liquidGlass }
     }
 
     /// How far down the band stays solid black before the glass takes over. The top has to read

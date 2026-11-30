@@ -124,7 +124,7 @@ enum DiagnosticsReport {
             "Language: \(value(DefaultsKeys.selectedLanguage))",
             "Text formatting: \(value(DefaultsKeys.isTextFormattingEnabled))",
             "Voice assistant: \(value(DefaultsKeys.voiceAssistantEnabled))",
-            "Notch: \(value(DefaultsKeys.notchMasterEnabled))",
+            "Notch: \(value(NotchSettings.masterEnabled.key))",
             "Onboarding complete: \(value(DefaultsKeys.hasCompletedOnboardingV2))",
             "Transcription model: \(value(DefaultsKeys.currentTranscriptionModel))",
             "AI provider: \(value(DefaultsKeys.aiMainProvider))",

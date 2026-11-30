@@ -1,4 +1,5 @@
 import AppKit
+import VoxOSCore
 
 /// The display the notch surfaces (Notch Home, Claude Code's cards) live on.
 ///
@@ -9,7 +10,7 @@ import AppKit
 @MainActor
 enum NotchScreens {
     static var followsActiveDisplay: Bool {
-        UserDefaults.standard.bool(forKey: DefaultsKeys.notchFollowsActiveDisplay)
+        NotchSettings.followsActiveDisplay.value
     }
 
     static func target() -> NSScreen? {

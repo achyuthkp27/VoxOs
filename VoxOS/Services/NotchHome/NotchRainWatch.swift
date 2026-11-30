@@ -23,7 +23,7 @@ final class NotchRainWatch: ObservableObject {
     private var warned = false
     private var clearTask: Task<Void, Never>?
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchRainEnabled) }
+    static var isEnabled: Bool { NotchSettings.rainEnabled.value }
 
     static var locationAllowed: Bool {
         switch CLLocationManager().authorizationStatus {

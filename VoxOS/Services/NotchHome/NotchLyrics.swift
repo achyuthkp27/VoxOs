@@ -1,4 +1,5 @@
 import Foundation
+import VoxOSCore
 
 /// The line of the song being sung, on the Music page, from LRCLIB (lrclib.net: free, keyless,
 /// community lyrics with timings).
@@ -24,7 +25,7 @@ final class NotchLyrics: ObservableObject {
     private var cache: [String: [Line]] = [:]
     private var task: Task<Void, Never>?
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchLyricsEnabled) }
+    static var isEnabled: Bool { NotchSettings.lyricsEnabled.value }
 
     private init() {}
 

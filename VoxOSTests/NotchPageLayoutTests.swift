@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import VoxOSCore
 
 @testable import VoxOS
 
@@ -39,7 +40,7 @@ struct NotchPageLayoutTests {
     @Test func aPageAddedLaterIsAppendedRatherThanDropped() {
         let box = Defaults()
         // An order saved before `sound` existed.
-        box.defaults.set(["shelf", "today"], forKey: DefaultsKeys.notchPageOrder)
+        box.defaults.set(["shelf", "today"], forKey: NotchSettings.pageOrder.key)
 
         let ordered = NotchPageLayout.ordered(from: box.defaults)
 
@@ -50,7 +51,7 @@ struct NotchPageLayoutTests {
 
     @Test func unknownAndRepeatedValuesAreIgnored() {
         let box = Defaults()
-        box.defaults.set(["weather", "gone", "weather", "today"], forKey: DefaultsKeys.notchPageOrder)
+        box.defaults.set(["weather", "gone", "weather", "today"], forKey: NotchSettings.pageOrder.key)
 
         let ordered = NotchPageLayout.ordered(from: box.defaults)
 

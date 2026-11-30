@@ -17,7 +17,7 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     /// click on the transparent rest of its much larger window.
     var onPillSizeChange: (CGSize) -> Void = { _ in }
     @AppStorage(RecorderDisplaySettingsKeys.showLiveTranscript) private var showLiveTranscript = true
-    @AppStorage(DefaultsKeys.notchMaterial) private var notchMaterialRaw = NotchDesign.Material.liquidGlass.rawValue
+    @AppStorage(NotchSettings.material) private var notchMaterial
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Display State
@@ -158,8 +158,6 @@ struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     }
 
     // MARK: - Material
-
-    private var notchMaterial: NotchDesign.Material { NotchDesign.Material.resolve(notchMaterialRaw) }
 
     @ViewBuilder
     private var notchBackground: some View {

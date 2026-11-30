@@ -10,7 +10,7 @@ import VoxOSCore
 ///   stay in the terminal alone. Dictation's own recorder is part of the voice assistant.
 enum MasterSwitches {
     static var voiceEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.voiceAssistantEnabled) }
-    static var notchEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchMasterEnabled) }
+    static var notchEnabled: Bool { NotchSettings.masterEnabled.value }
 
     @MainActor
     static func setVoiceEnabled(_ enabled: Bool) {
@@ -26,7 +26,7 @@ enum MasterSwitches {
     @MainActor
     static func setNotchEnabled(_ enabled: Bool) {
         guard enabled != notchEnabled else { return }
-        UserDefaults.standard.set(enabled, forKey: DefaultsKeys.notchMasterEnabled)
+        NotchSettings.masterEnabled.value = enabled
         ActivityTrail.mark("notch \(enabled ? "on" : "off")")
         ClaudeCodeIntegration.shared.notchSwitchChanged()
     }

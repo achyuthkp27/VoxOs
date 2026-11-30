@@ -879,7 +879,7 @@ private struct DashboardNotice: View {
 private struct DashboardMasterSwitches: View {
     let availableWidth: CGFloat
     @AppStorage(DefaultsKeys.voiceAssistantEnabled) private var voiceEnabled = true
-    @AppStorage(DefaultsKeys.notchMasterEnabled) private var notchEnabled = true
+    @AppStorage(NotchSettings.masterEnabled) private var notchEnabled
 
     var body: some View {
         let voice = DashboardMasterSwitch(

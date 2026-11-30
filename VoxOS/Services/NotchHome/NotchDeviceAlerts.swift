@@ -52,7 +52,7 @@ final class NotchDeviceAlerts: ObservableObject {
     private var clearTask: Task<Void, Never>?
     private var started = false
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchDeviceAlertsEnabled) }
+    static var isEnabled: Bool { NotchSettings.deviceAlertsEnabled.value }
 
     func start() {
         guard !started, !ProcessIdentity.isTestHost else { return }

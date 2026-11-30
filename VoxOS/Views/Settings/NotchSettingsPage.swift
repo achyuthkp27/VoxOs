@@ -4,34 +4,34 @@ import VoxOSCore
 /// The Notch page: its look, Notch Home and its pages, music, the Sound page, notices and
 /// Claude Code.
 struct NotchSettingsPage: View {
-    @AppStorage(DefaultsKeys.notchMasterEnabled) private var notchMaster = true
-    @AppStorage(DefaultsKeys.notchMaterial) private var notchMaterialRaw = NotchDesign.Material.liquidGlass.rawValue
-    @AppStorage(DefaultsKeys.notchIdleTabEnabled) private var notchIdleTabEnabled = false
-    @AppStorage(DefaultsKeys.notchHomeEnabled) private var notchHomeEnabled = true
-    @AppStorage(DefaultsKeys.notchDeviceAlertsEnabled) private var notchDeviceAlertsEnabled = true
-    @AppStorage(DefaultsKeys.notchHomeInFullScreen) private var notchHomeInFullScreen = false
-    @AppStorage(DefaultsKeys.notchPrivacyEnabled) private var notchPrivacyEnabled = true
-    @AppStorage(DefaultsKeys.notchFollowsActiveDisplay) private var notchFollowsActiveDisplay = false
-    @AppStorage(DefaultsKeys.notchHUDEnabled) private var notchHUDEnabled = true
-    @AppStorage(DefaultsKeys.notchHUDStyle) private var notchHUDStyle = NotchHUD.Style.bar.rawValue
-    @AppStorage(DefaultsKeys.notchNotificationsEnabled) private var notchNotificationsEnabled = false
-    @AppStorage(DefaultsKeys.notchHiddenFromCapture) private var notchHiddenFromCapture = false
-    @AppStorage(DefaultsKeys.notchFocusEnabled) private var notchFocusEnabled = true
-    @AppStorage(DefaultsKeys.notchMixerEnabled) private var notchMixerEnabled = true
-    @AppStorage(DefaultsKeys.notchSoundOutputEnabled) private var notchSoundOutputEnabled = true
-    @AppStorage(DefaultsKeys.notchSoundInputEnabled) private var notchSoundInputEnabled = true
-    @AppStorage(DefaultsKeys.notchLyricsEnabled) private var notchLyricsEnabled = false
-    @AppStorage(DefaultsKeys.notchRainEnabled) private var notchRainEnabled = true
-    @AppStorage(DefaultsKeys.notchMeetingsEnabled) private var notchMeetingsEnabled = true
+    @AppStorage(NotchSettings.masterEnabled) private var notchMaster
+    @AppStorage(NotchSettings.material) private var notchMaterial
+    @AppStorage(NotchSettings.idleTabEnabled) private var notchIdleTabEnabled
+    @AppStorage(NotchSettings.homeEnabled) private var notchHomeEnabled
+    @AppStorage(NotchSettings.deviceAlertsEnabled) private var notchDeviceAlertsEnabled
+    @AppStorage(NotchSettings.homeInFullScreen) private var notchHomeInFullScreen
+    @AppStorage(NotchSettings.privacyEnabled) private var notchPrivacyEnabled
+    @AppStorage(NotchSettings.followsActiveDisplay) private var notchFollowsActiveDisplay
+    @AppStorage(NotchSettings.hudEnabled) private var notchHUDEnabled
+    @AppStorage(NotchSettings.hudStyle) private var notchHUDStyle
+    @AppStorage(NotchSettings.notificationsEnabled) private var notchNotificationsEnabled
+    @AppStorage(NotchSettings.hiddenFromCapture) private var notchHiddenFromCapture
+    @AppStorage(NotchSettings.focusEnabled) private var notchFocusEnabled
+    @AppStorage(NotchSettings.mixerEnabled) private var notchMixerEnabled
+    @AppStorage(NotchSettings.soundOutputEnabled) private var notchSoundOutputEnabled
+    @AppStorage(NotchSettings.soundInputEnabled) private var notchSoundInputEnabled
+    @AppStorage(NotchSettings.lyricsEnabled) private var notchLyricsEnabled
+    @AppStorage(NotchSettings.rainEnabled) private var notchRainEnabled
+    @AppStorage(NotchSettings.meetingsEnabled) private var notchMeetingsEnabled
     @AppStorage(DefaultsKeys.meetingNotesEnabled) private var meetingNotesEnabled = false
     @AppStorage(DefaultsKeys.meetingNotesIncludeMicrophone) private var meetingNotesIncludeMicrophone = true
     @AppStorage(DefaultsKeys.meetingNotesLiveTranscript) private var meetingNotesLiveTranscript = true
-    @AppStorage(DefaultsKeys.meetingNotesToNotes) private var meetingNotesToNotes = true
+    @AppStorage(NotchSettings.savesMeetingNotes) private var meetingNotesToNotes
     @AppStorage(DefaultsKeys.meetingActionsToReminders) private var meetingActionsToReminders = false
-    @AppStorage(DefaultsKeys.notchFreeTimeEnabled) private var notchFreeTimeEnabled = false
-    @AppStorage(DefaultsKeys.notchMusicEnabled) private var notchMusicEnabled = true
-    @AppStorage(DefaultsKeys.notchMusicBarsEnabled) private var notchMusicBarsEnabled = false
-    @AppStorage(DefaultsKeys.notchMusicBarsOnBattery) private var notchMusicBarsOnBattery = true
+    @AppStorage(NotchSettings.freeTimeEnabled) private var notchFreeTimeEnabled
+    @AppStorage(NotchSettings.musicEnabled) private var notchMusicEnabled
+    @AppStorage(NotchSettings.musicBarsEnabled) private var notchMusicBarsEnabled
+    @AppStorage(NotchSettings.musicBarsOnBattery) private var notchMusicBarsOnBattery
     /// Notch Home's page order and the pages that are off. Written straight to defaults, so the
     /// next hover walks the new order.
     @State private var notchPageOrder = NotchPageLayout.ordered()
@@ -66,9 +66,9 @@ struct NotchSettingsPage: View {
 
             if shows(.notchLook) {
                 Section {
-                    Picker(selection: $notchMaterialRaw) {
+                    Picker(selection: $notchMaterial) {
                         ForEach(NotchDesign.Material.allCases) { material in
-                            Text(material.displayName).tag(material.rawValue)
+                            Text(material.displayName).tag(material)
                         }
                     } label: {
                         HStack(spacing: 2) {
@@ -237,7 +237,7 @@ struct NotchSettingsPage: View {
                     if notchHUDEnabled {
                         Picker("Level Style", selection: $notchHUDStyle) {
                             ForEach(NotchHUD.Style.allCases) { style in
-                                Text(verbatim: style.title).tag(style.rawValue)
+                                Text(verbatim: style.title).tag(style)
                             }
                         }
                     }

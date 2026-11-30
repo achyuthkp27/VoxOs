@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Testing
+import VoxOSCore
 import VoxOSNowPlaying
 
 @testable import VoxOS
@@ -20,7 +21,7 @@ struct NotchSnapshotTests {
 
         init() throws {
             defaults = try #require(UserDefaults(suiteName: suiteName))
-            defaults.set(NotchDesign.Material.solidBlack.rawValue, forKey: DefaultsKeys.notchMaterial)
+            NotchSettings.material.set(.solidBlack, in: defaults)
             folder = FileManager.default.temporaryDirectory.appendingPathComponent(suiteName, isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }
@@ -137,10 +138,10 @@ struct NotchSnapshotTests {
 
     @Test func levelBandsInEveryStyle() throws {
         for style in NotchHUD.Style.allCases {
-            sandbox.defaults.set(style.rawValue, forKey: DefaultsKeys.notchHUDStyle)
+            NotchSettings.hudStyle.set(style, in: sandbox.defaults)
             try checkHome(.level(.init(kind: .volume, value: 0.5)), named: "band-volume-\(style.rawValue)")
         }
-        sandbox.defaults.set(NotchHUD.Style.bar.rawValue, forKey: DefaultsKeys.notchHUDStyle)
+        NotchSettings.hudStyle.reset(in: sandbox.defaults)
         try checkHome(.level(.init(kind: .volume, value: 0.5, muted: true)), named: "band-volume-muted")
         try checkHome(.level(.init(kind: .brightness, value: 0.75)), named: "band-brightness")
     }

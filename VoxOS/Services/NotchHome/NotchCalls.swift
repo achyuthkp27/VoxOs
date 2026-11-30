@@ -25,9 +25,8 @@ final class NotchCalls {
 
     /// The preset to apply during calls, when one is chosen and still exists.
     static var callPreset: NotchMixer.Preset? {
-        guard NotchMixer.isEnabled, let id = UserDefaults.standard.string(forKey: DefaultsKeys.notchCallPreset),
-            !id.isEmpty
-        else { return nil }
+        let id = NotchSettings.callPreset.value
+        guard NotchMixer.isEnabled, !id.isEmpty else { return nil }
         return NotchMixer.shared.presets.first { $0.id.uuidString == id }
     }
 

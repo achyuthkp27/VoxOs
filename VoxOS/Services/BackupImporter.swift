@@ -1,6 +1,7 @@
 import Foundation
 import OSLog
 import SwiftData
+import VoxOSCore
 
 private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "BackupImporter")
 
@@ -241,7 +242,7 @@ enum BackupImporter {
         if let preferences = general.preferences {
             let switches = preferences.apply()
             if let voice = switches[DefaultsKeys.voiceAssistantEnabled] { MasterSwitches.setVoiceEnabled(voice) }
-            if let notch = switches[DefaultsKeys.notchMasterEnabled] { MasterSwitches.setNotchEnabled(notch) }
+            if let notch = switches[NotchSettings.masterEnabled.key] { MasterSwitches.setNotchEnabled(notch) }
             // The paste method also keeps an older key in step, which a plain write would miss.
             if let method = UserDefaults.standard.string(forKey: PasteMethod.userDefaultsKey).flatMap({
                 PasteMethod(rawValue: $0)
@@ -249,6 +250,8 @@ enum BackupImporter {
                 PasteMethod.setCurrent(method)
             }
             VoiceSnippetStore.shared.reload()
+            NotchMixer.shared.reloadPresets()
+            NotchFocusApps.shared.reload()
         }
 
         logger.info("Successfully imported general settings.")

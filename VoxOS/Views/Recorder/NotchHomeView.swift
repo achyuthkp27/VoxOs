@@ -28,7 +28,7 @@ struct NotchHomeView: View {
     /// A page picked in the bar under the card.
     let onSelectPage: (NotchHomePage) -> Void
     @ObservedObject var lyrics = NotchLyrics.shared
-    @AppStorage(DefaultsKeys.notchMusicBarsEnabled) private var barsEnabled = false
+    @AppStorage(NotchSettings.musicBarsEnabled) private var barsEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var content: NotchHome.Content { model.content }
@@ -378,11 +378,11 @@ struct NotchHomeView: View {
 
     /// Solid Black: one black surface, opaque while open, so a document's text never shows
     /// through. Liquid Glass: the open card is glass below the notch row, the black fading into it.
-    @AppStorage(DefaultsKeys.notchMaterial) private var materialRaw = NotchDesign.Material.liquidGlass.rawValue
+    @AppStorage(NotchSettings.material) private var material
 
     @ViewBuilder
     private var background: some View {
-        if content == .expanded, NotchDesign.Material.resolve(materialRaw) == .liquidGlass {
+        if content == .expanded, material == .liquidGlass {
             // Black most of the way down, fading into the glass toward the bottom edge.
             NotchGlassSurface(
                 shape: shape, solidHeight: max(model.notchHeight, size.height * NotchHome.blackShare),
@@ -490,12 +490,12 @@ private struct NotchLevelReadout: View {
 /// The level as the HUD style chosen in Settings draws it, in the band's fixed width.
 struct NotchLevelIndicator: View {
     let level: NotchHUD.Level
-    @AppStorage(DefaultsKeys.notchHUDStyle) private var styleRaw = NotchHUD.Style.bar.rawValue
+    @AppStorage(NotchSettings.hudStyle) private var style
 
     private var value: Float { level.muted ? 0 : level.value }
 
     var body: some View {
-        switch NotchHUD.Style(rawValue: styleRaw) ?? .bar {
+        switch style {
         case .bar:
             NotchLevelMeter(value: value)
                 .frame(width: NotchHome.levelMeterWidth, height: NotchHome.levelMeterHeight)
@@ -592,7 +592,7 @@ struct NotchMeetingMenu: View {
         }
         Button("Hide This Meeting", systemImage: "xmark") { NotchToday.shared.dismissMeeting() }
         Button("Turn Off Meeting Countdown", systemImage: "bell.slash") {
-            UserDefaults.standard.set(false, forKey: DefaultsKeys.notchMeetingsEnabled)
+            NotchSettings.meetingsEnabled.value = false
         }
         NotchQuietMenu()
     }

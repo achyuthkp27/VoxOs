@@ -1,18 +1,36 @@
 import CoreFoundation
 import Foundation
+import VoxOSCore
 
 /// The settings a backup carries by key: every preference not already held by a named field of
 /// `GeneralBackup`.
 ///
 /// Named fields meant each new setting needed code in three places, so new settings were left out
-/// and a restore brought back only part of a setup. Here a setting is one line in `keys`, and
-/// `PreferencesBackupTests` fails when a key in `DefaultsKeys`, or one a view stores with
-/// `@AppStorage`, is in none of `keys`, `coveredElsewhere` and `excluded`.
+/// and a restore brought back only part of a setup. A typed `Setting` says itself whether it is
+/// backed up; any other is one line below, and `PreferencesBackupTests` fails when a key in
+/// `DefaultsKeys`, or one a view stores with `@AppStorage`, is on none of the lists.
 struct PreferencesBackup: Codable, Equatable {
     let values: [String: PreferenceValue]
 
+    /// Settings that say for themselves whether a backup carries them.
+    private static let settings: [any AnySetting] = NotchSettings.all
+
+    private static func keys(_ backup: SettingBackup) -> [String] {
+        settings.filter { $0.backup == backup }.map(\.key)
+    }
+
+    /// Kept as raw data, which a backup's JSON has no form for: carried as base64 text, so the
+    /// backup still opens in a VoxOS that does not know that.
+    private static let dataKeys = Set(settings.filter(\.isStoredAsData).map(\.key))
+
     /// Backed up by key.
-    static let keys: [String] = [
+    static let keys = listedKeys + keys(.included)
+    /// Backed up by a named field of `GeneralBackup`, or by another backup category.
+    static let coveredElsewhere = listedElsewhere + keys(.elsewhere)
+    /// Never backed up: true only of this Mac or this install, secret, or a one-time note.
+    static let excluded = listedExcluded + keys(.never)
+
+    private static let listedKeys: [String] = [
         // Pasting
         DefaultsKeys.appendTrailingSpace, DefaultsKeys.pasteMethod, PasteMethod.userDefaultsKey,
         DefaultsKeys.useAppleScriptPaste, WritingDestination.isEnabledKey,
@@ -24,23 +42,11 @@ struct PreferencesBackup: Codable, Equatable {
         DictationSend.stopWhenQuietKey, DictationSend.pressReturnKey,
         SystemAudioCaptureController.DefaultsKey.bufferEnabled, SystemAudioCaptureController.DefaultsKey.bufferSeconds,
         SystemAudioCaptureController.DefaultsKey.pasteAtCursor, SystemAudioCaptureController.DefaultsKey.saveToHistory,
-        // Master switches; applied through `MasterSwitches` so the shortcuts and the notch follow
-        DefaultsKeys.voiceAssistantEnabled, DefaultsKeys.notchMasterEnabled,
-        // Notch
-        DefaultsKeys.notchMaterial, DefaultsKeys.notchIdleTabEnabled, DefaultsKeys.notchHomeEnabled,
-        DefaultsKeys.notchPageOrder, DefaultsKeys.notchDisabledPages, DefaultsKeys.notchDeviceAlertsEnabled,
-        DefaultsKeys.notchHomeInFullScreen, DefaultsKeys.notchFollowsActiveDisplay, DefaultsKeys.notchHUDEnabled,
-        DefaultsKeys.notchHiddenFromCapture, DefaultsKeys.notchFocusEnabled,
-        DefaultsKeys.notchMixerEnabled, DefaultsKeys.notchSoundOutputEnabled, DefaultsKeys.notchSoundInputEnabled,
-        DefaultsKeys.notchLyricsEnabled,
-        DefaultsKeys.notchRainEnabled, DefaultsKeys.notchPrivacyEnabled,
-        DefaultsKeys.notchMeetingsEnabled, DefaultsKeys.meetingNotesEnabled,
-        DefaultsKeys.meetingNotesIncludeMicrophone, DefaultsKeys.meetingNotesLiveTranscript,
-        DefaultsKeys.meetingNotesToNotes, DefaultsKeys.notchVolumePresets, DefaultsKeys.notchCallPreset,
-        DefaultsKeys.meetingActionsToReminders, DefaultsKeys.notchFreeTimeEnabled, DefaultsKeys.notchFocusHiddenApps,
-        DefaultsKeys.notchMusicEnabled,
-        DefaultsKeys.notchMusicBarsEnabled, DefaultsKeys.notchMusicBarsOnBattery,
-        DefaultsKeys.notchHUDStyle, DefaultsKeys.notchNotificationsEnabled,
+        // A master switch; applied through `MasterSwitches` so the shortcuts follow
+        DefaultsKeys.voiceAssistantEnabled,
+        // Meeting notes
+        DefaultsKeys.meetingNotesEnabled, DefaultsKeys.meetingNotesIncludeMicrophone,
+        DefaultsKeys.meetingNotesLiveTranscript, DefaultsKeys.meetingActionsToReminders,
         // Focus Blur
         DefaultsKeys.focusBlurEnabled, DefaultsKeys.focusBlurStrength, DefaultsKeys.focusBlurTint,
         DefaultsKeys.focusBlurDim, DefaultsKeys.focusBlurGrain, DefaultsKeys.focusBlurAppWide,
@@ -71,8 +77,7 @@ struct PreferencesBackup: Codable, Equatable {
         DefaultsKeys.voiceSnippets, DefaultsKeys.snippetsSortDescending, DefaultsKeys.dashboardDisplayName,
     ]
 
-    /// Backed up by a named field of `GeneralBackup`, or by another backup category.
-    static let coveredElsewhere: [String] = [
+    private static let listedElsewhere: [String] = [
         DefaultsKeys.isMenuBarOnly, DefaultsKeys.restoreClipboardAfterPaste, DefaultsKeys.clipboardRestoreDelay,
         DefaultsKeys.isSystemMuteEnabled, DefaultsKeys.isPauseMediaEnabled, DefaultsKeys.audioResumptionDelay,
         DefaultsKeys.isTextFormattingEnabled, DefaultsKeys.recorderType, DefaultsKeys.isExperimentalFeaturesEnabled,
@@ -87,8 +92,7 @@ struct PreferencesBackup: Codable, Equatable {
         CleanupSettingsKeys.audioRetentionPeriod, DefaultsKeys.customPrompts,
     ]
 
-    /// Never backed up: true only of this Mac or this install, secret, or a one-time note.
-    static let excluded: [String] = [
+    private static let listedExcluded: [String] = [
         // Steps already taken on this install
         DefaultsKeys.hasCompletedOnboardingV2, DefaultsKeys.hasPreparedOnboardingV2, DefaultsKeys.modeTipDismissed,
         DefaultsKeys.claudeCodeOfferAnswered, DefaultsKeys.aiFallbackMigrated,
@@ -99,24 +103,27 @@ struct PreferencesBackup: Codable, Equatable {
         DefaultsKeys.currentTranscriptionModel, DefaultsKeys.currentModel, DefaultsKeys.appleFnUsageType,
         // Caches, superseded keys and where a view was left
         DefaultsKeys.openRouterModels, DefaultsKeys.aiFallbackProviders, DefaultsKeys.selectedPromptId,
-        DefaultsKeys.notchSoundSection, AppSidebar.collapsedKey, DefaultsKeys.meetingNotesPending,
-        // A note on this Mac, by id: another Mac has not got it
-        DefaultsKeys.notchPinnedNote, DefaultsKeys.notchDailyNote, DefaultsKeys.notchMeetingNotes,
-        // A pause for now, not a preference
-        DefaultsKeys.notchQuietUntil,
+        AppSidebar.collapsedKey, DefaultsKeys.meetingNotesPending,
         // Secrets
         DefaultsKeys.agentLinearAPIToken,
     ]
 
     /// Applied through `MasterSwitches` rather than written, so what they switch follows.
-    static let masterSwitchKeys: Set<String> = [DefaultsKeys.voiceAssistantEnabled, DefaultsKeys.notchMasterEnabled]
+    static let masterSwitchKeys: Set<String> = [
+        DefaultsKeys.voiceAssistantEnabled, NotchSettings.masterEnabled.key,
+    ]
 
     /// What the user has set: values VoxOS only registers as defaults are left out, so a later
     /// change to a default still reaches a restored Mac.
     static func current(from setValues: [String: Any]) -> PreferencesBackup {
         var values: [String: PreferenceValue] = [:]
         for key in Set(keys) {
-            if let value = setValues[key].flatMap(PreferenceValue.init) { values[key] = value }
+            guard let value = setValues[key] else { continue }
+            if dataKeys.contains(key) {
+                values[key] = (value as? Data).map { .string($0.base64EncodedString()) }
+            } else {
+                values[key] = PreferenceValue(value)
+            }
         }
         return PreferencesBackup(values: values)
     }
@@ -135,6 +142,9 @@ struct PreferencesBackup: Codable, Equatable {
         for (key, value) in values where known.contains(key) {
             if Self.masterSwitchKeys.contains(key) {
                 if case .bool(let isOn) = value { switches[key] = isOn }
+            } else if Self.dataKeys.contains(key) {
+                guard case .string(let text) = value, let data = Data(base64Encoded: text) else { continue }
+                defaults.set(data, forKey: key)
             } else {
                 defaults.set(value.propertyListValue, forKey: key)
             }

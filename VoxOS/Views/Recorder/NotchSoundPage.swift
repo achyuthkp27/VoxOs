@@ -40,12 +40,12 @@ struct NotchSoundPage: View {
     @ObservedObject private var audioDeviceManager = AudioDeviceManager.shared
     let pinned: Bool
     let onPin: () -> Void
-    @AppStorage(DefaultsKeys.notchMixerEnabled) private var appsOn = true
-    @AppStorage(DefaultsKeys.notchSoundOutputEnabled) private var outputOn = true
-    @AppStorage(DefaultsKeys.notchSoundInputEnabled) private var inputOn = true
+    @AppStorage(NotchSettings.mixerEnabled) private var appsOn
+    @AppStorage(NotchSettings.soundOutputEnabled) private var outputOn
+    @AppStorage(NotchSettings.soundInputEnabled) private var inputOn
     /// The preset applied during calls, by id; empty for none.
-    @AppStorage(DefaultsKeys.notchCallPreset) private var callPreset = ""
-    @AppStorage(DefaultsKeys.notchSoundSection) private var selectedSectionRaw = Section.apps.rawValue
+    @AppStorage(NotchSettings.callPreset) private var callPreset
+    @AppStorage(NotchSettings.soundSection) private var selectedSectionRaw
 
     private var sections: [Section] {
         Section.allCases.filter { section in

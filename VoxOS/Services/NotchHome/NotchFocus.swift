@@ -29,7 +29,7 @@ final class NotchFocus: ObservableObject {
     private var pending: Task<Void, Never>?
     private var clearTask: Task<Void, Never>?
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchFocusEnabled) }
+    static var isEnabled: Bool { NotchSettings.focusEnabled.value }
 
     static var folder: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/DoNotDisturb/DB")

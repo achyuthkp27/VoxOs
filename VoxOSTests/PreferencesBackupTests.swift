@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import VoxOSCore
 
 @testable import VoxOS
 
@@ -37,10 +38,11 @@ struct PreferencesBackupTests {
     }
 
     @Test func everySettingAViewStoresIsBackedUpOrLeftOutOnPurpose() throws {
-        let appFolder = Self.repo.appendingPathComponent("VoxOS")
-        let files =
-            FileManager.default.enumerator(at: appFolder, includingPropertiesForKeys: nil)?
-            .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" } ?? []
+        let files = ["VoxOS", "Packages"].flatMap { folder in
+            FileManager.default.enumerator(
+                at: Self.repo.appendingPathComponent(folder), includingPropertiesForKeys: nil)?
+                .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" } ?? []
+        }
         var symbols = Set<String>()
         for file in files {
             let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
@@ -49,7 +51,8 @@ struct PreferencesBackupTests {
             }
         }
         #expect(symbols.count > 30)
-        for symbol in symbols {
+        // A typed setting says itself whether it is backed up; `NotchSettingsTests` checks each.
+        for symbol in symbols where !symbol.hasPrefix("NotchSettings.") {
             #expect(
                 Self.backupSource.contains(symbol), "@AppStorage(\(symbol)) is in none of PreferencesBackup's lists")
         }
@@ -77,27 +80,27 @@ struct PreferencesBackupTests {
 
     @Test func eachKindOfValueComesBackAsItWas() throws {
         let set: [String: Any] = [
-            DefaultsKeys.notchHomeEnabled: false,
+            NotchSettings.homeEnabled.key: false,
             DefaultsKeys.shortEnhancementWordThreshold: Int(7),
             DefaultsKeys.enhancementTimeoutSeconds: Double(12.5),
-            DefaultsKeys.notchMaterial: "solidBlack",
-            DefaultsKeys.notchPageOrder: ["shelf", "music"],
+            NotchSettings.material.key: "solidBlack",
+            NotchSettings.pageOrder.key: ["shelf", "music"],
         ]
         let (defaults, name) = freshDefaults()
         defer { defaults.removePersistentDomain(forName: name) }
 
         _ = try roundTrip(PreferencesBackup.current(from: set)).apply(to: defaults)
 
-        #expect(defaults.object(forKey: DefaultsKeys.notchHomeEnabled) as? Bool == false)
+        #expect(defaults.object(forKey: NotchSettings.homeEnabled.key) as? Bool == false)
         #expect(defaults.object(forKey: DefaultsKeys.shortEnhancementWordThreshold) as? Int == 7)
         #expect(defaults.double(forKey: DefaultsKeys.enhancementTimeoutSeconds) == 12.5)
-        #expect(defaults.string(forKey: DefaultsKeys.notchMaterial) == "solidBlack")
-        #expect(defaults.stringArray(forKey: DefaultsKeys.notchPageOrder) == ["shelf", "music"])
+        #expect(defaults.string(forKey: NotchSettings.material.key) == "solidBlack")
+        #expect(defaults.stringArray(forKey: NotchSettings.pageOrder.key) == ["shelf", "music"])
     }
 
     @Test func aSwitchStaysASwitchAndNotANumber() throws {
-        let backup = try roundTrip(PreferencesBackup.current(from: [DefaultsKeys.notchLyricsEnabled: true]))
-        #expect(backup.values[DefaultsKeys.notchLyricsEnabled] == .bool(true))
+        let backup = try roundTrip(PreferencesBackup.current(from: [NotchSettings.lyricsEnabled.key: true]))
+        #expect(backup.values[NotchSettings.lyricsEnabled.key] == .bool(true))
     }
 
     @Test func settingsLeftOutAreNotExported() {
@@ -109,15 +112,15 @@ struct PreferencesBackupTests {
     }
 
     @Test func masterSwitchesAreHandedBackNotWritten() throws {
-        let backup = PreferencesBackup.current(from: [DefaultsKeys.notchMasterEnabled: false])
+        let backup = PreferencesBackup.current(from: [NotchSettings.masterEnabled.key: false])
         let (defaults, name) = freshDefaults()
         defer { defaults.removePersistentDomain(forName: name) }
 
         let switches = backup.apply(to: defaults)
 
-        #expect(switches == [DefaultsKeys.notchMasterEnabled: false])
+        #expect(switches == [NotchSettings.masterEnabled.key: false])
         // Read what was saved: the suite also sees the defaults VoxOS registers at launch.
-        #expect(defaults.persistentDomain(forName: name)?[DefaultsKeys.notchMasterEnabled] == nil)
+        #expect(defaults.persistentDomain(forName: name)?[NotchSettings.masterEnabled.key] == nil)
     }
 
     @Test func aKeyThisVersionDoesNotKnowIsSkipped() throws {
@@ -128,6 +131,28 @@ struct PreferencesBackupTests {
         _ = fromNewerApp.apply(to: defaults)
 
         #expect(defaults.persistentDomain(forName: name)?["SomeFutureSetting"] == nil)
+    }
+
+    /// Volume presets are raw data: they were on the list, yet never in the file.
+    @Test func rawDataIsBackedUp() throws {
+        let presets = Data(#"[{"name":"Calls"}]"#.utf8)
+        let backup = try roundTrip(.current(from: [NotchSettings.volumePresets.key: presets]))
+        let (defaults, name) = freshDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        _ = backup.apply(to: defaults)
+
+        #expect(NotchSettings.volumePresets.value(in: defaults) == presets)
+    }
+
+    @Test func textThatIsNotDataIsNotRestoredAsData() throws {
+        let backup = PreferencesBackup(values: [NotchSettings.volumePresets.key: .string("not base64!")])
+        let (defaults, name) = freshDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+
+        _ = backup.apply(to: defaults)
+
+        #expect(defaults.persistentDomain(forName: name)?[NotchSettings.volumePresets.key] == nil)
     }
 
     @Test func aBackupFromBeforePreferencesStillOpens() throws {

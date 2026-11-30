@@ -39,7 +39,7 @@ final class NotchPrivacy: ObservableObject {
     private var started = false
     private var terminationWatch: NSObjectProtocol?
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchPrivacyEnabled) }
+    static var isEnabled: Bool { NotchSettings.privacyEnabled.value }
 
     private init() {}
 

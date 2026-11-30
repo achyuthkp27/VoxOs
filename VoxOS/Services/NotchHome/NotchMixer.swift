@@ -55,7 +55,7 @@ final class NotchMixer: ObservableObject {
     private var listener: AudioObjectPropertyListenerBlock?
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "NotchMixer")
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchMixerEnabled) }
+    static var isEnabled: Bool { NotchSettings.mixerEnabled.value }
 
     private init() {}
 
@@ -167,13 +167,18 @@ final class NotchMixer: ObservableObject {
     }
 
     private static func loadPresets() -> [Preset] {
-        guard let data = UserDefaults.standard.data(forKey: DefaultsKeys.notchVolumePresets) else { return [] }
+        guard let data = NotchSettings.volumePresets.value else { return [] }
         return (try? JSONDecoder().decode([Preset].self, from: data)) ?? []
+    }
+
+    /// After a restore wrote new presets: without this, the next one saved would replace them.
+    func reloadPresets() {
+        presets = Self.loadPresets()
     }
 
     private func savePresets() {
         if let data = try? JSONEncoder().encode(presets) {
-            UserDefaults.standard.set(data, forKey: DefaultsKeys.notchVolumePresets)
+            NotchSettings.volumePresets.value = data
         }
     }
 

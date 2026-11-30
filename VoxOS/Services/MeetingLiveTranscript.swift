@@ -334,7 +334,7 @@ final class LiveTranscriptWindow: NSObject, ObservableObject, NSWindowDelegate {
         self.panel = panel
         // A screen share must not show the call's words when the notch is set to stay out of them.
         panel.sharingType =
-            UserDefaults.standard.bool(forKey: DefaultsKeys.notchHiddenFromCapture) ? .none : .readOnly
+            NotchSettings.hiddenFromCapture.value ? .none : .readOnly
         panel.orderFrontRegardless()
         isShown = true
     }

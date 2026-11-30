@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import VoxOSCore
 import os
 
 /// Notes written in the notch, kept on this Mac only: one rich-text file per note in
@@ -63,7 +64,7 @@ final class NotchNotes: ObservableObject {
         self.folder = folder ?? Self.defaultFolder
         self.defaults = defaults
         // Only the pinned note is read at launch, for the band; the list waits for the page.
-        if let raw = defaults.string(forKey: DefaultsKeys.notchPinnedNote), let id = UUID(uuidString: raw),
+        if let raw = NotchSettings.pinnedNote.value(in: defaults), let id = UUID(uuidString: raw),
             let text = Self.read(Self.fileURL(of: id, in: self.folder))?.string
         {
             pinnedID = id
@@ -126,11 +127,11 @@ final class NotchNotes: ObservableObject {
         if pinnedID == id {
             pinnedID = nil
             pinnedLine = nil
-            defaults.removeObject(forKey: DefaultsKeys.notchPinnedNote)
+            NotchSettings.pinnedNote.reset(in: defaults)
         } else {
             pinnedID = id
             pinnedLine = Self.title(from: text(of: id).string)
-            defaults.set(id.uuidString, forKey: DefaultsKeys.notchPinnedNote)
+            NotchSettings.pinnedNote.set(id.uuidString, in: defaults)
         }
     }
 
@@ -151,14 +152,14 @@ final class NotchNotes: ObservableObject {
     func todayNote(now: Date = Date(), calendar: Calendar = .current) -> UUID {
         loadIfNeeded()
         let day = Self.dayKey(now, calendar: calendar)
-        if let saved = defaults.dictionary(forKey: DefaultsKeys.notchDailyNote) as? [String: String],
-            saved["day"] == day, let id = saved["id"].flatMap(UUID.init(uuidString:)),
+        let saved = NotchSettings.dailyNote.value(in: defaults)
+        if saved["day"] == day, let id = saved["id"].flatMap(UUID.init(uuidString:)),
             notes.contains(where: { $0.id == id })
         {
             return id
         }
         let id = add(Self.heading(now.formatted(.dateTime.weekday(.wide).day().month(.wide))))
-        defaults.set(["day": day, "id": id.uuidString], forKey: DefaultsKeys.notchDailyNote)
+        NotchSettings.dailyNote.set(["day": day, "id": id.uuidString], in: defaults)
         return id
     }
 
@@ -217,7 +218,7 @@ final class NotchNotes: ObservableObject {
 
     // MARK: Meetings
 
-    static var savesMeetings: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.meetingNotesToNotes) }
+    static var savesMeetings: Bool { NotchSettings.savesMeetingNotes.value }
 
     /// A note kept for one occurrence of a calendar event, written in during the call; the
     /// meeting's write-up goes into it afterwards.
@@ -232,12 +233,12 @@ final class NotchNotes: ObservableObject {
 
     private var meetingLinks: [String: MeetingLink] {
         get {
-            defaults.data(forKey: DefaultsKeys.notchMeetingNotes)
+            NotchSettings.meetingNotes.value(in: defaults)
                 .flatMap { try? JSONDecoder().decode([String: MeetingLink].self, from: $0) } ?? [:]
         }
         set {
             guard let data = try? JSONEncoder().encode(newValue) else { return }
-            defaults.set(data, forKey: DefaultsKeys.notchMeetingNotes)
+            NotchSettings.meetingNotes.set(data, in: defaults)
         }
     }
 

@@ -6,7 +6,8 @@ import Foundation
 /// Defaults for these are registered in `AppDefaults.swift`; a key registered there with a
 /// different value than the code assumes wins, so the two files are meant to be read together.
 /// Domain-specific keys keep their own enums (`CleanupSettingsKeys`,
-/// `RecorderDisplaySettingsKeys`, `UserDefaults.Keys`, `OnboardingStorageKeys`).
+/// `RecorderDisplaySettingsKeys`, `UserDefaults.Keys`, `OnboardingStorageKeys`). The notch's are
+/// typed, with their defaults, in `NotchSettings`.
 enum DefaultsKeys {
     // MARK: General
     static let hasCompletedOnboardingV2 = "hasCompletedOnboardingV2"
@@ -37,10 +38,6 @@ enum DefaultsKeys {
     static let isVADEnabled = "IsVADEnabled"
     static let isTextFormattingEnabled = "IsTextFormattingEnabled"
     static let recorderType = "RecorderType"
-    /// "liquidGlass" or "solidBlack": the material of the notch recorder.
-    static let notchMaterial = "NotchMaterial"
-    /// Keep a slim, clickable tab under the notch between dictations.
-    static let notchIdleTabEnabled = "NotchIdleTabEnabled"
     static let edgeHistoryEnabled = "EdgeHistoryEnabled"
     /// Claude Code in the notch: hooks installed in ~/.claude/settings.json and the bridge listening.
     static let claudeCodeEnabled = "ClaudeCodeEnabled"
@@ -60,8 +57,6 @@ enum DefaultsKeys {
     static let claudeCodeOriginalStatusLine = "ClaudeCodeOriginalStatusLine"
     /// After a session pushes, the notch says how its CI run ended.
     static let claudeCodeCIEnabled = "ClaudeCodeCIEnabled"
-    /// The notch opens on hover into Music, Timer, Today and Shelf.
-    static let notchHomeEnabled = "NotchHomeEnabled"
     /// Right Command and a letter brings an app forward (see `AppSwitcher`). Off by default.
     static let appSwitcherEnabled = "AppSwitcherEnabled"
     /// Letters given to apps for the app switcher: lowercased letter to bundle identifier.
@@ -94,10 +89,6 @@ enum DefaultsKeys {
     static let focusBlurShake = "FocusBlurShake"
     /// Apps that are never blurred behind, by bundle identifier: nothing blurs while one is in front.
     static let focusBlurIgnoredApps = "FocusBlurIgnoredApps"
-    /// How the volume and brightness level is drawn in the notch, as `NotchHUD.Style.rawValue`.
-    static let notchHUDStyle = "NotchHUDStyle"
-    /// macOS's notification banners are said again in the notch as they arrive.
-    static let notchNotificationsEnabled = "NotchNotificationsEnabled"
     /// Voice Prompter's text size, in points.
     static let prompterFontSize = "PrompterFontSize"
     /// How many lines of the script the prompter shows.
@@ -119,77 +110,18 @@ enum DefaultsKeys {
     static let prompterPaceWhileSpeaking = "PrompterPaceWhileSpeaking"
     /// How quiet a voice still counts as speaking for the steady pace, 0…1 (higher hears quieter).
     static let prompterMicSensitivity = "PrompterMicSensitivity"
-    /// The order Notch Home's pages are walked in, as `NotchHomePage.rawValue`s.
-    static let notchPageOrder = "NotchPageOrder"
-    /// The Notch Home pages switched off in Settings, as `NotchHomePage.rawValue`s.
-    static let notchDisabledPages = "NotchDisabledPages"
-    /// A short notice in the notch when a Bluetooth device or Wi-Fi connects or drops, the sound
-    /// moves to another output, or the adapter goes in or out or the battery runs low.
-    static let notchDeviceAlertsEnabled = "NotchDeviceAlertsEnabled"
-    /// Notch Home stays up over a full-screen app (a video, a game); off, it steps aside.
-    static let notchHomeInFullScreen = "NotchHomeInFullScreen"
-    /// Notch Home and Claude Code's cards move to the display holding the front app's window.
-    static let notchFollowsActiveDisplay = "NotchFollowsActiveDisplay"
     /// Dashboard master switch: dictation and the Agent by their shortcuts.
     static let voiceAssistantEnabled = "VoiceAssistantEnabled"
-    /// Dashboard master switch: everything VoxOS draws in the notch between dictations.
-    static let notchMasterEnabled = "NotchMasterEnabled"
-    /// Volume and brightness keys show their level in the notch instead of macOS's pop-up.
-    static let notchHUDEnabled = "NotchHUDEnabled"
-    /// The notch's panels are left out of screenshots, recordings and screen sharing.
-    static let notchHiddenFromCapture = "NotchHiddenFromCapture"
-    /// A notice when a Focus turns on or off.
-    static let notchFocusEnabled = "NotchFocusEnabled"
-    /// On the Sound page: each playing app with its own volume.
-    static let notchMixerEnabled = "NotchMixerEnabled"
-    /// On the Sound page: sound output device selection.
-    static let notchSoundOutputEnabled = "NotchSoundOutputEnabled"
-    /// On the Sound page: microphone input device selection.
-    static let notchSoundInputEnabled = "NotchSoundInputEnabled"
-    /// On the Sound page: the selected section tab.
-    static let notchSoundSection = "NotchSoundSection"
-    /// The sung line on the Music page, from lrclib.net.
-    static let notchLyricsEnabled = "NotchLyricsEnabled"
-    /// A notice when rain is about to start.
-    static let notchRainEnabled = "NotchRainEnabled"
-    /// A band with a mute switch while another app uses the microphone or a camera.
-    static let notchPrivacyEnabled = "NotchPrivacyEnabled"
-    /// A countdown band for the next meeting, with Join when it has a call link.
-    static let notchMeetingsEnabled = "NotchMeetingsEnabled"
     /// Joining a call from VoxOS records its sound and writes meeting notes to History. Off by default.
     static let meetingNotesEnabled = "MeetingNotesEnabled"
     /// Meeting notes record the microphone too, mixed with the call, so both sides are heard. On by default.
     static let meetingNotesIncludeMicrophone = "MeetingNotesIncludeMicrophone"
     /// A window shows the meeting's words as they are said while it is recorded. On by default.
     static let meetingNotesLiveTranscript = "MeetingNotesLiveTranscript"
-    /// Meeting notes are also saved as a note on Notch Home's Notes page. On by default.
-    static let meetingNotesToNotes = "MeetingNotesToNotes"
-    /// The note whose first line the collapsed notch shows, by id; none when unset.
-    static let notchPinnedNote = "NotchPinnedNote"
-    /// Saved sets of app volumes and outputs for the Sound page, as JSON.
-    static let notchVolumePresets = "NotchVolumePresets"
-    /// The volume preset applied while another app uses the microphone or a camera, by id; none
-    /// when unset.
-    static let notchCallPreset = "NotchCallPreset"
-    /// Today's note: its day ("2026-11-21") and id.
-    static let notchDailyNote = "NotchDailyNote"
-    /// Notes written for calendar meetings, by occurrence, as JSON.
-    static let notchMeetingNotes = "NotchMeetingNotes"
-    /// Until when (seconds since 1970) notices and the meeting band stay out of the notch.
-    static let notchQuietUntil = "NotchQuietUntil"
-    /// The collapsed notch says how long until the next meeting when nothing else shows. Off by default.
-    static let notchFreeTimeEnabled = "NotchFreeTimeEnabled"
-    /// Apps hidden while a Pomodoro focus session runs, by bundle id.
-    static let notchFocusHiddenApps = "NotchFocusHiddenApps"
     /// A meeting's action items are added to Reminders when its notes are written. Off by default.
     static let meetingActionsToReminders = "MeetingActionsToReminders"
     /// Meetings recorded when VoxOS quit, written up at the next launch: path and title.
     static let meetingNotesPending = "MeetingNotesPending"
-    /// The notch shows the playing track and opens into a player on hover.
-    static let notchMusicEnabled = "NotchMusicEnabled"
-    /// The notch's music bars follow the real audio (needs System Audio Recording).
-    static let notchMusicBarsEnabled = "NotchMusicBarsEnabled"
-    static let notchMusicBarsOnBattery = "NotchMusicBarsOnBattery"
     /// The one-time "Show Claude Code in the notch?" card has been answered.
     static let claudeCodeOfferAnswered = "ClaudeCodeOfferAnswered"
     static let transcriptionPrompt = "TranscriptionPrompt"

@@ -21,12 +21,18 @@ final class NotchFocusApps: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        chosen = Set(defaults.stringArray(forKey: DefaultsKeys.notchFocusHiddenApps) ?? [])
+        chosen = Set(NotchSettings.focusHiddenApps.value(in: defaults))
+    }
+
+    /// After a restore wrote a new list: without this, the next change would replace it.
+    func reload() {
+        chosen = Set(NotchSettings.focusHiddenApps.value(in: defaults))
+        if focusing { hideChosen() }
     }
 
     func toggle(_ bundleID: String) {
         if chosen.contains(bundleID) { chosen.remove(bundleID) } else { chosen.insert(bundleID) }
-        defaults.set(chosen.sorted(), forKey: DefaultsKeys.notchFocusHiddenApps)
+        NotchSettings.focusHiddenApps.set(chosen.sorted(), in: defaults)
         if focusing { hideChosen() }
     }
 

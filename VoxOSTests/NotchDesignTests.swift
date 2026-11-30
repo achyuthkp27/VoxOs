@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Testing
+import VoxOSCore
 
 @testable import VoxOS
 
@@ -106,11 +107,17 @@ struct NotchDesignTests {
     }
 
     @Test func liquidGlassIsTheDefaultMaterial() {
-        #expect(NotchDesign.Material.resolve(nil) == .liquidGlass)
-        #expect(NotchDesign.Material.resolve("nonsense") == .liquidGlass, "a bad stored value must not break the notch")
-        #expect(NotchDesign.Material.resolve("solidBlack") == .solidBlack)
+        let suite = "NotchDesignTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(NotchSettings.material.value(in: defaults) == .liquidGlass)
+        defaults.set("nonsense", forKey: NotchSettings.material.key)
+        #expect(
+            NotchSettings.material.value(in: defaults) == .liquidGlass, "a bad saved value must not break the notch")
+        NotchSettings.material.set(.solidBlack, in: defaults)
+        #expect(NotchSettings.material.value(in: defaults) == .solidBlack)
         #expect(NotchDesign.Material.allCases.count == 2)
-        #expect(UserDefaults.standard.string(forKey: DefaultsKeys.notchMaterial) == "liquidGlass", "registered default")
+        #expect(UserDefaults.standard.string(forKey: NotchSettings.material.key) == "liquidGlass", "registered default")
     }
 
     @Test func theTopStaysSolidSoItMergesWithThePhysicalNotch() {

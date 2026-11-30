@@ -58,7 +58,7 @@ enum NotchIdleTab {
     /// wanders to the top of the screen.
     static var isEnabled: Bool {
         MasterSwitches.notchEnabled
-            && (UserDefaults.standard.object(forKey: DefaultsKeys.notchIdleTabEnabled) as? Bool ?? false)
+            && (NotchSettings.idleTabEnabled.value)
     }
 }
 

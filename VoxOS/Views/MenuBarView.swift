@@ -22,7 +22,7 @@ struct MenuBarView: View {
     @ObservedObject private var prompter = Prompter.shared
     @AppStorage(DefaultsKeys.hasCompletedOnboardingV2) private var hasCompletedOnboardingV2 = false
     @AppStorage(DefaultsKeys.voiceAssistantEnabled) private var voiceEnabled = true
-    @AppStorage(DefaultsKeys.notchMasterEnabled) private var notchEnabled = true
+    @AppStorage(NotchSettings.masterEnabled) private var notchEnabled
     @AppStorage(DefaultsKeys.focusBlurEnabled) private var focusBlurEnabled = false
 
     var body: some View {

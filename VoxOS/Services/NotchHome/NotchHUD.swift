@@ -43,7 +43,7 @@ final class NotchHUD: ObservableObject {
     }
 
     /// How the level is drawn in the band, chosen in Settings.
-    enum Style: String, CaseIterable, Identifiable {
+    enum Style: String, CaseIterable, Identifiable, SettingValue {
         case bar
         case colored
         case segments
@@ -69,7 +69,7 @@ final class NotchHUD: ObservableObject {
 
     @Published private(set) var level: Level?
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchHUDEnabled) }
+    static var isEnabled: Bool { NotchSettings.hudEnabled.value }
 
     private let tap = MediaKeyTap()
     private var clearTask: Task<Void, Never>?

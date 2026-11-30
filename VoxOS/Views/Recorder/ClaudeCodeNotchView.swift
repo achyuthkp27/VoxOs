@@ -157,11 +157,11 @@ struct ClaudeCodeNotchView: View {
 
     /// One black surface, as the music card: glass under a black notch row read as a dark strip
     /// across the top.
-    @AppStorage(DefaultsKeys.notchMaterial) private var materialRaw = NotchDesign.Material.liquidGlass.rawValue
+    @AppStorage(NotchSettings.material) private var material
 
     @ViewBuilder
     private var background: some View {
-        if content.isCard, NotchDesign.Material.resolve(materialRaw) == .liquidGlass {
+        if content.isCard, material == .liquidGlass {
             NotchGlassSurface(shape: shape, solidHeight: model.notchHeight, totalHeight: size.height).overlay(rim)
         } else {
             // Fully opaque for a card in Solid Black, as Notch Home's: at 98% the text of a window

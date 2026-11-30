@@ -32,7 +32,7 @@ final class NotchNotifications: ObservableObject {
 
     @Published private(set) var notice: NotchHome.Notice?
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchNotificationsEnabled) }
+    static var isEnabled: Bool { NotchSettings.notificationsEnabled.value }
 
     private var observer: AXObserver?
     private var observedPID: pid_t?

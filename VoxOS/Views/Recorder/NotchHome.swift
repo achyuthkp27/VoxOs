@@ -109,26 +109,26 @@ enum NotchHome {
     }
 
     static var isEnabled: Bool {
-        MasterSwitches.notchEnabled && UserDefaults.standard.bool(forKey: DefaultsKeys.notchHomeEnabled)
+        MasterSwitches.notchEnabled && NotchSettings.homeEnabled.value
     }
-    static var musicEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchMusicEnabled) }
-    static var barsEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchMusicBarsEnabled) }
-    static var barsOnBattery: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchMusicBarsOnBattery) }
+    static var musicEnabled: Bool { NotchSettings.musicEnabled.value }
+    static var barsEnabled: Bool { NotchSettings.musicBarsEnabled.value }
+    static var barsOnBattery: Bool { NotchSettings.musicBarsOnBattery.value }
 
     /// Live bars listen only while the setting is on, Low Power Mode is off, and the Mac is on its
     /// adapter or the user lets them run on battery. Otherwise the bars are ambient.
     static func liveBars(enabled: Bool, lowPowerMode: Bool, onBattery: Bool, allowedOnBattery: Bool) -> Bool {
         enabled && !lowPowerMode && (!onBattery || allowedOnBattery)
     }
-    static var showsInFullScreen: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchHomeInFullScreen) }
-    static var meetingsEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchMeetingsEnabled) }
-    static var freeTimeEnabled: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchFreeTimeEnabled) }
+    static var showsInFullScreen: Bool { NotchSettings.homeInFullScreen.value }
+    static var meetingsEnabled: Bool { NotchSettings.meetingsEnabled.value }
+    static var freeTimeEnabled: Bool { NotchSettings.freeTimeEnabled.value }
     static func setQuiet(until: Date?) {
         ActivityTrail.mark(until == nil ? "notch quiet ended" : "notch quiet")
         if let until {
-            UserDefaults.standard.set(until.timeIntervalSince1970, forKey: DefaultsKeys.notchQuietUntil)
+            NotchSettings.quietUntil.value = until.timeIntervalSince1970
         } else {
-            UserDefaults.standard.removeObject(forKey: DefaultsKeys.notchQuietUntil)
+            NotchSettings.quietUntil.reset()
         }
     }
 
@@ -147,11 +147,11 @@ enum NotchHome {
 
     /// Until when notices and the meeting band are kept out of the notch; nil when they are not.
     static func quietUntil(now: Date = Date()) -> Date? {
-        let until = UserDefaults.standard.double(forKey: DefaultsKeys.notchQuietUntil)
+        let until = NotchSettings.quietUntil.value
         return until > now.timeIntervalSince1970 ? Date(timeIntervalSince1970: until) : nil
     }
     /// Left out of screenshots, recordings and screen sharing.
-    static var hiddenFromCapture: Bool { UserDefaults.standard.bool(forKey: DefaultsKeys.notchHiddenFromCapture) }
+    static var hiddenFromCapture: Bool { NotchSettings.hiddenFromCapture.value }
 
     /// Collapsed, in order: a passing notice, the next meeting, a microphone or camera in use, a
     /// running timer, the playing track.

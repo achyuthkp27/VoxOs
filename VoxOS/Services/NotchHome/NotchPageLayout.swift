@@ -1,4 +1,5 @@
 import Foundation
+import VoxOSCore
 
 /// The order of Notch Home's pages and which of them are switched on.
 ///
@@ -8,7 +9,7 @@ import Foundation
 enum NotchPageLayout {
     /// The saved order, with every page that is missing from it appended in the default order.
     static func ordered(from defaults: UserDefaults = .standard) -> [NotchHomePage] {
-        let saved = defaults.stringArray(forKey: DefaultsKeys.notchPageOrder) ?? []
+        let saved = NotchSettings.pageOrder.value(in: defaults)
         var seen = Set<NotchHomePage>()
         var pages: [NotchHomePage] = []
         for rawValue in saved {
@@ -23,7 +24,7 @@ enum NotchPageLayout {
 
     /// The pages turned off in Settings. Empty means every page is on.
     static func disabled(from defaults: UserDefaults = .standard) -> Set<NotchHomePage> {
-        let saved = defaults.stringArray(forKey: DefaultsKeys.notchDisabledPages) ?? []
+        let saved = NotchSettings.disabledPages.value(in: defaults)
         return Set(saved.compactMap(NotchHomePage.init(rawValue:)))
     }
 
@@ -32,14 +33,14 @@ enum NotchPageLayout {
         disabled: Set<NotchHomePage>,
         to defaults: UserDefaults = .standard
     ) {
-        defaults.set(order.map(\.rawValue), forKey: DefaultsKeys.notchPageOrder)
+        NotchSettings.pageOrder.set(order.map(\.rawValue), in: defaults)
         // Sorted so the value does not churn when a page is toggled on and off again.
-        defaults.set(disabled.map(\.rawValue).sorted(), forKey: DefaultsKeys.notchDisabledPages)
+        NotchSettings.disabledPages.set(disabled.map(\.rawValue).sorted(), in: defaults)
     }
 
     static func reset(in defaults: UserDefaults = .standard) {
-        defaults.removeObject(forKey: DefaultsKeys.notchPageOrder)
-        defaults.removeObject(forKey: DefaultsKeys.notchDisabledPages)
+        NotchSettings.pageOrder.reset(in: defaults)
+        NotchSettings.disabledPages.reset(in: defaults)
     }
 
     // MARK: - Reordering
