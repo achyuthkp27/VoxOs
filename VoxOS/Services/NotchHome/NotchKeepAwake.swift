@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import IOKit.pwr_mgt
+import VoxOSCore
 
 /// Keeps the display (and so the Mac) awake while on, from a button in the open card: a power
 /// assertion, which costs nothing by itself. It lets go on its own when the battery runs low on

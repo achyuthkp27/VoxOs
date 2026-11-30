@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct CopyIconButton: View {
     let textToCopy: String

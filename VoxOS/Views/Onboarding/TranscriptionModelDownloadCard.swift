@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct TranscriptionModelDownloadCard: View {
     let model: FluidAudioModel

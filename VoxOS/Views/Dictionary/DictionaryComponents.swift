@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// The one input on each Dictionary tab: a search-styled field set into the page with a plain
 /// Add button, instead of a stock bordered field whose blue focus ring was the loudest thing on

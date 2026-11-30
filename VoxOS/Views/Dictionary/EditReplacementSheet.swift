@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import VoxOSCore
 
 // Edit existing word replacement entry
 struct EditReplacementSheet: View {

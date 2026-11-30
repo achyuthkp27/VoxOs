@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// Where the Dashboard's stats are, decided by `DashboardContent` from the loaded snapshot.
 enum DashboardStatsState: Equatable {

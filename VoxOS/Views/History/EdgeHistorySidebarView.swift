@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import VoxOSCore
 
 /// VoiceOS's left-edge history card: a dark, deeply rounded panel with a search pill and a
 /// round lock button up top, transcripts grouped under "Today, 16:10"-style headers, each

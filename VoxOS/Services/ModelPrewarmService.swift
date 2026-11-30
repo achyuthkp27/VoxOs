@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import SwiftData
+import VoxOSCore
 import os
 
 @MainActor

@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import VoxOSCore
 
 enum VocabularySortMode: String {
     case wordAsc = "wordAsc"

@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import VoxOSCore
 
 /// What every running Claude Code session is doing, and the permission requests waiting on an
 /// answer from the notch. Fed by ClaudeCodeBridge, read by ClaudeCodeNotchManager.

@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// The slim bar above every page: jump to any page by typing its name (⌘K), and a reminder of
 /// the key that starts dictation.

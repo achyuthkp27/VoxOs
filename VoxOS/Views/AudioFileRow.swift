@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct AudioFileRow: View {
     @ObservedObject var item: AudioFileQueueItem

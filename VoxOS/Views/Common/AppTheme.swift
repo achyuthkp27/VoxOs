@@ -1,14 +1,14 @@
 import SwiftUI
+import VoxOSCore
 
 /// The app's palette for macOS Tahoe: system-adaptive text and semantic colours over
 /// Liquid Glass surfaces. Nothing here is a fixed light or dark value — the glass reads
 /// the wallpaper and appearance, and the text follows the system label colours.
 enum AppTheme {
     enum Accent {
-        /// The app's own violet, the same hue as the Agent accent in the recorder. Primary fills
-        /// use it instead of `Color.accentColor` so white text on them keeps its contrast when the
-        /// user picks a light system accent such as yellow.
-        static let brand = Color(red: 0.55, green: 0.36, blue: 0.96)
+        /// The app's own violet. Primary fills use it instead of `Color.accentColor` so white text
+        /// on them keeps its contrast when the user picks a light system accent such as yellow.
+        static let brand = BrandColor.violet
         static let primary = brand
         static let fillSubtle = primary.opacity(0.10)
         static let fill = primary.opacity(0.16)

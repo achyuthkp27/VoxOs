@@ -2,6 +2,7 @@ import AVFoundation
 import Combine
 import CoreAudio
 import Foundation
+import VoxOSCore
 import os
 
 @MainActor

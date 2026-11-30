@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import VoxOSCore
 
 @testable import VoxOS
 

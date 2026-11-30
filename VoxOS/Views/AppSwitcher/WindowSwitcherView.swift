@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 /// The window switcher's grid: a tile per window — its thumbnail, or its app's icon until one
 /// comes — with the app's icon and the window's title under it; the picked one outlined. A search

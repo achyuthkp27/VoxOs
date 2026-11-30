@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct PromptEditorView: View {
     enum Mode {

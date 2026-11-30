@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 struct OnboardingTrustScreen: View {
     let contentMaxWidth: CGFloat

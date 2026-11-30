@@ -5,6 +5,7 @@ import CoreGraphics
 import Foundation
 import IOKit.hid
 import OSLog
+import VoxOSCore
 
 /// A plain-text snapshot of the running app for a bug report: the build, the environment, the
 /// settings that change behaviour, the permission states and this process's recent log.

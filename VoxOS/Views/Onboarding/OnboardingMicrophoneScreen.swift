@@ -1,5 +1,6 @@
 import CoreAudio
 import SwiftUI
+import VoxOSCore
 
 struct OnboardingMicrophoneScreen: View {
     let contentMaxWidth: CGFloat

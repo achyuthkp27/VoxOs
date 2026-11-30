@@ -1,6 +1,7 @@
 import Carbon.HIToolbox
 import Cocoa
 import SwiftUI
+import VoxOSCore
 
 /// The Voice Assistant page: shortcuts, the recorder, pasting, transcription, the Agent, MCP and
 /// system audio.

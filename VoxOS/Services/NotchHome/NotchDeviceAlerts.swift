@@ -3,6 +3,7 @@ import CoreWLAN
 import Foundation
 import IOBluetooth
 import Network
+import VoxOSCore
 
 /// A short notice in the notch when a Bluetooth device connects or disconnects, Wi-Fi joins or
 /// drops, the sound moves to another output, or the power adapter or a low battery needs saying.

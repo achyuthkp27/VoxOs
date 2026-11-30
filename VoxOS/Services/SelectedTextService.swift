@@ -2,6 +2,7 @@ import ApplicationServices
 import Foundation
 // SelectedTextKit predates Sendable annotations; its manager is used from the main actor only.
 @preconcurrency import SelectedTextKit
+import VoxOSCore
 import os
 
 @MainActor

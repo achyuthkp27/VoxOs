@@ -1,6 +1,7 @@
 import AppKit
 import SwiftData
 import SwiftUI
+import VoxOSCore
 
 // MARK: - Manager
 

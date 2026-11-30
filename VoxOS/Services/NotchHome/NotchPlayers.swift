@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import Foundation
+import VoxOSCore
 
 /// Every player the notch can show at once.
 ///

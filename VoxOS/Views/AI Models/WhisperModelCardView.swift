@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 // MARK: - Local Model Row
 struct WhisperModelCardView: View {

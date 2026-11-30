@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import VoxOSCore
 
 /// Music control for Spotify and Apple Music, over each app's AppleScript dictionary.
 ///
@@ -129,9 +130,7 @@ enum AgentMusic {
         ]
     }
 
-    static func escape(_ text: String) -> String {
-        text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-    }
+    static func escape(_ text: String) -> String { DetachedAppleScript.escape(text) }
 
     // MARK: Tools
 

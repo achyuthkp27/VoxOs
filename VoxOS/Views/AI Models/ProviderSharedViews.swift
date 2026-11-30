@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 struct ProviderBrandIcon: View {
     let descriptor: ProviderDescriptor

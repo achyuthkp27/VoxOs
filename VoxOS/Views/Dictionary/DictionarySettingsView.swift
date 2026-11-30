@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import VoxOSCore
 
 struct DictionarySettingsView: View {
     @Query private var vocabularyWords: [VocabularyWord]

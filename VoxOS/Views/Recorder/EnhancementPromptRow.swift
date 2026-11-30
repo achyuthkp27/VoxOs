@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 // Row view for an enhancement prompt in a prompt list.
 struct EnhancementPromptRow: View {

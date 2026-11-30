@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import VoxOSCore
 
 /// When a Claude Code session pushes, the notch says how that push's CI run ended.
 ///

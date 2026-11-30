@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct OnboardingExperienceIntroCard: View {
     let step: OnboardingExperienceStep

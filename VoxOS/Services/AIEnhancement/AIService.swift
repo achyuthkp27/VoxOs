@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import LLMkit
+import VoxOSCore
 
 enum AIProvider: String, CaseIterable {
     case cerebras = "Cerebras"

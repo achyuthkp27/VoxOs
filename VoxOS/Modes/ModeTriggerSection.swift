@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct ModeTriggerSection: View {
     @Binding var appConfigs: [AppConfig]

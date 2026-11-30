@@ -1,6 +1,7 @@
 import AppKit
 import SwiftData
 import SwiftUI
+import VoxOSCore
 import os
 
 /// A panel docked to the left edge of the screen. It has two visual states:

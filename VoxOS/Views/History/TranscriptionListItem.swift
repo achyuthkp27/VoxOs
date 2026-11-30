@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct TranscriptionListItem: View {
     let transcription: Transcription

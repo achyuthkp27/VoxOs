@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// The mode VoxOS dictates with right now, as a compact chip in the Dashboard header: its
 /// spectrum dot, its name and a chevron. Clicking opens Modes to switch or edit.

@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct DashboardPeakHoursCard: View {
     let summary: DashboardPeakHoursSummary

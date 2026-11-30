@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct ModeConfigFormView: View {
     let mode: ConfigurationMode

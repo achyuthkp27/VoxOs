@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct TriggerTemplateRow: View {
     let template: TriggerTemplate

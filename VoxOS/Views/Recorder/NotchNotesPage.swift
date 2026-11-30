@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 /// Notes in the notch: the list, newest first, or one note open with its toolbar. Opening a note
 /// lets the card take the keyboard (see `NotchHomePanel.acceptsKeyboard`); typing never makes

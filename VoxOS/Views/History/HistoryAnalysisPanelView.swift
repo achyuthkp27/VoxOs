@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct HistoryAnalysisPanelView: View {
     let transcriptions: [Transcription]

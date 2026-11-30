@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 /// The letters and their apps, in the window switcher's dark panel: a key cap per letter (brighter
 /// for a letter given in Settings), the app's icon and its name.

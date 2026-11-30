@@ -1,6 +1,7 @@
 import Foundation
 import IOKit.ps
 import Testing
+import VoxOSCore
 
 @testable import VoxOS
 

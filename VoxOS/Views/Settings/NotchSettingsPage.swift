@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// The Notch page: its look, Notch Home and its pages, music, the Sound page, notices and
 /// Claude Code.

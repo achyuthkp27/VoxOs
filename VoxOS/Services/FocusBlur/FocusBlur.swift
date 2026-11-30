@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import VoxOSCore
 import os
 
 /// Blurs every window but the one in use: a blurred, tinted sheet on each display, kept in the

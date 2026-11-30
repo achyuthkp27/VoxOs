@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct TriggerGroupEditorView: View {
     @Binding var group: ModeTriggerGroup

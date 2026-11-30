@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 struct OnboardingView: View {
     @Binding var hasCompletedOnboardingV2: Bool

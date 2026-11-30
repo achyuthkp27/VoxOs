@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import VoxOSCore
 
 struct DashboardProductivityCard: View {
     @Binding var period: DashboardInsightPeriod

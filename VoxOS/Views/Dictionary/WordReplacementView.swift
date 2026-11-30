@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import VoxOSCore
 
 enum SortMode: String {
     case originalAsc = "originalAsc"

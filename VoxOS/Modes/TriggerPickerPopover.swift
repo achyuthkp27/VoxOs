@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct TriggerPickerPopover: View {
     let installedApps: [InstalledAppInfo]

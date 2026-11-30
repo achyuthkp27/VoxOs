@@ -7,25 +7,32 @@ import IOKit.ps
 ///
 /// Everything here arrives as a notification; nothing is polled.
 @MainActor
-final class PowerState: ObservableObject {
-    static let shared = PowerState()
+public final class PowerState: ObservableObject {
+    public static let shared = PowerState()
 
-    struct Battery: Equatable {
-        let percent: Int
-        let charging: Bool
+    public struct Battery: Equatable, Sendable {
+        public let percent: Int
+        public let charging: Bool
         /// On the adapter, whether or not it is charging (it holds at 80% to spare the battery).
-        let onAdapter: Bool
+        public let onAdapter: Bool
         /// Minutes until full while charging, once macOS has worked it out.
-        var minutesToFull: Int? = nil
+        public var minutesToFull: Int?
+
+        public init(percent: Int, charging: Bool, onAdapter: Bool, minutesToFull: Int? = nil) {
+            self.percent = percent
+            self.charging = charging
+            self.onAdapter = onAdapter
+            self.minutesToFull = minutesToFull
+        }
     }
 
     /// Running on the battery, not an adapter. Always false on a Mac without one.
-    @Published private(set) var onBattery = PowerState.readOnBattery()
+    @Published public private(set) var onBattery = PowerState.readOnBattery()
     /// The internal battery; nil on a Mac without one. Changes about once a percent.
-    @Published private(set) var battery = PowerState.readBattery()
-    @Published private(set) var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @Published public private(set) var battery = PowerState.readBattery()
+    @Published public private(set) var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
     /// The displays sleep or the screen is locked: nothing drawn is seen.
-    @Published private(set) var isAway = false
+    @Published public private(set) var isAway = false
 
     private var displaysAsleep = false {
         didSet { updateAway() }
@@ -83,14 +90,14 @@ final class PowerState: ObservableObject {
         if away != isAway { isAway = away }
     }
 
-    nonisolated static func readOnBattery() -> Bool {
+    public nonisolated static func readOnBattery() -> Bool {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
             let type = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue()
         else { return false }
         return (type as String) == kIOPSBatteryPowerValue
     }
 
-    nonisolated static func readBattery() -> Battery? {
+    public nonisolated static func readBattery() -> Battery? {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
             let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef]
         else { return nil }
@@ -105,7 +112,7 @@ final class PowerState: ObservableObject {
     }
 
     /// From one power source's description (IOPowerSources keys).
-    nonisolated static func battery(from description: [String: Any]) -> Battery? {
+    public nonisolated static func battery(from description: [String: Any]) -> Battery? {
         guard let current = description[kIOPSCurrentCapacityKey] as? Int,
             let maximum = description[kIOPSMaxCapacityKey] as? Int, maximum > 0
         else { return nil }

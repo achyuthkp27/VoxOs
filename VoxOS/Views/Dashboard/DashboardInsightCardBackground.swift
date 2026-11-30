@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// The one card surface on the Dashboard and Insights pages: a faint fill and a hairline over the
 /// window glass. No gradients, glows or shadows, so the content is the only thing that stands out.

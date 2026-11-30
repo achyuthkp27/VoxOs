@@ -3,10 +3,10 @@ import Combine
 import Foundation
 
 @MainActor
-final class LifecycleObserver {
-    static let shared = LifecycleObserver()
+public final class LifecycleObserver {
+    public static let shared = LifecycleObserver()
 
-    enum Event: Hashable {
+    public enum Event: Hashable, Sendable {
         case audioDeviceChanged
         case systemWillSleep
         case systemDidWake
@@ -48,11 +48,11 @@ final class LifecycleObserver {
         )
     }
 
-    func publisher(for event: Event) -> AnyPublisher<Event, Never> {
+    public func publisher(for event: Event) -> AnyPublisher<Event, Never> {
         publisher(for: [event])
     }
 
-    func publisher(for selectedEvents: Set<Event>) -> AnyPublisher<Event, Never> {
+    public func publisher(for selectedEvents: Set<Event>) -> AnyPublisher<Event, Never> {
         events
             .filter { selectedEvents.contains($0) }
             .eraseToAnyPublisher()

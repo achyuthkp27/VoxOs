@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import SwiftUI
+import VoxOSCore
 import os
 
 final class ClaudeCodeNotchPanel: NSPanel {
@@ -148,7 +149,7 @@ final class ClaudeCodeNotchManager {
     private func terminal(sessionID: String) -> pid_t? {
         guard let cli = activity.sessions[sessionID]?.cliPID else { return nil }
         if terminals.count > 64 { terminals = [:] }
-        let terminal = terminals[cli] ?? ClaudeCodeTerminal.app(hosting: cli)
+        let terminal = terminals[cli] ?? HostingApp.app(hosting: cli)
         terminals[cli] = terminal
         return terminal
     }

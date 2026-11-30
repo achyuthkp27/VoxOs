@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// Shows what AI enhancement changed, rather than leaving two blocks of prose to compare by eye.
 ///

@@ -1,6 +1,7 @@
 @preconcurrency import AVFoundation
 import AppKit
 import Speech
+import VoxOSCore
 import os
 
 /// A teleprompter under the notch that follows the voice: the script scrolls as it is read aloud,

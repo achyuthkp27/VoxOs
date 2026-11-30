@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct ExpandableSettingsRow<Content: View>: View {
     @Binding private var isExpanded: Bool

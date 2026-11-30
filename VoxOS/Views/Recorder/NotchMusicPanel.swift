@@ -1,5 +1,6 @@
 import CoreAudio
 import SwiftUI
+import VoxOSCore
 import VoxOSNowPlaying
 
 /// The Music page's list, in place of the player: Up Next — the queue after the playing track,

@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// Settings → Claude Code: show running sessions in the notch and answer their permission
 /// requests there.

@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// Four equal tiles under the hero, all for the selected range: time saved, dictations,
 /// speaking pace and average length. Each is a mono label, one figure, one line of change and,

@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import SwiftUI
+import VoxOSCore
 import os
 
 /// Claude Code in the notch: a slim band beside the notch while a session works, and a card

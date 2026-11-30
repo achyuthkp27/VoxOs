@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 /// The Voice Prompter page: the script and the button that shows the prompter, then how the
 /// prompter looks.

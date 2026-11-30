@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import SwiftUI
+import VoxOSCore
 
 /// Apps chosen to stay out of the way during a Pomodoro focus session: hidden (never quit) when
 /// one starts, and hidden again if brought to the front while it runs. Nothing is changed in

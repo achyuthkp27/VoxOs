@@ -1,6 +1,7 @@
 import AVFoundation
 import AppKit
 import SwiftUI
+import VoxOSCore
 import os
 
 /// A meeting's microphone: written to a 16 kHz mono WAV like the call's own recording, so the

@@ -4,6 +4,7 @@ import MediaRemoteAdapter
 import QuartzCore
 import SwiftUI
 import UniformTypeIdentifiers
+import VoxOSCore
 import VoxOSNowPlaying
 import os
 

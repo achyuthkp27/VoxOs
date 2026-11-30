@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct DashboardTimeSavedSummary: Equatable {
     let timeSaved: TimeInterval

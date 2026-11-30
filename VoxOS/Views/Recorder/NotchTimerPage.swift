@@ -2,6 +2,7 @@ import AppKit
 import CoreAudio
 import SwiftUI
 import UniformTypeIdentifiers
+import VoxOSCore
 
 /// The time, large, in the colour of what runs (orange for focus, green for a break), with what it
 /// is beside it, and two round buttons: pause or start, and stop or the settings.

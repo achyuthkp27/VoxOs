@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct ProBadge: View {
     var body: some View {

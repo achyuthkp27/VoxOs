@@ -4,6 +4,7 @@ import FluidAudio
 import OSLog
 import SwiftData
 import SwiftUI
+import VoxOSCore
 
 @main
 struct VoxOSApp: App {

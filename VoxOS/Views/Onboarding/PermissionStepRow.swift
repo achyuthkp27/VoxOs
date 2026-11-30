@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct PermissionStepRow: View {
     let stepNumber: Int

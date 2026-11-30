@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import VoxOSCore
 
 enum ModelFilter: String, CaseIterable, Identifiable {
     case local = "Local"

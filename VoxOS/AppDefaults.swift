@@ -1,4 +1,5 @@
 import Foundation
+import VoxOSCore
 
 enum CleanupSettingsKeys {
     static let isTranscriptionCleanupEnabled = "IsTranscriptionCleanupEnabled"

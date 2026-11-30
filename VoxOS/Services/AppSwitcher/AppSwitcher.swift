@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
 import Combine
+import VoxOSCore
 import os
 
 /// Right Command (or Right Option, as chosen in Settings) and a letter brings an app forward: the app whose name starts with the letter,

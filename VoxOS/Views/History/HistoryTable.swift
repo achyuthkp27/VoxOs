@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 // The History page's table: a column header, mono day headers pinned while scrolling, and one
 // compact row per dictation. `InlineHistoryView` owns the data, selection and side panel.

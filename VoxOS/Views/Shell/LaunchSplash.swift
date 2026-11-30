@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 /// Shown once per launch over the main window: a white beam of voice enters the app icon and
 /// leaves as the mode spectrum, then the app fades in. Purely visual: launch work never waits on

@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct ModelPerformancePanel: View {
     let summaries: [ModelPerformanceSummary]

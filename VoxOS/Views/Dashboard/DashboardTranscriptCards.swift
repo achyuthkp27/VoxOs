@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// The last few dictations as compact rows: the mode's colour, one line of text and the time.
 /// Click a row to read it in full; hover to copy. "See all" opens History.

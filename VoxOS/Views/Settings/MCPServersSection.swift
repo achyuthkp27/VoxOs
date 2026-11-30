@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// Settings → MCP Servers: what is connected, and the three things a user does with it —
 /// edit the config, import Claude Desktop's servers, reload.

@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct VoxOSButton: View {
     let title: LocalizedStringKey

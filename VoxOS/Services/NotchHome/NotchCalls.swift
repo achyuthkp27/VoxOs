@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import VoxOSCore
 
 /// A call is on while another app uses the microphone or a camera (`NotchPrivacy`, which leaves
 /// VoxOS's own dictation out). When one begins, a running pomodoro waits and the volume preset

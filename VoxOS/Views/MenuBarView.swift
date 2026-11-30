@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 struct MenuBarView: View {
     @Environment(\.openWindow) private var openWindow

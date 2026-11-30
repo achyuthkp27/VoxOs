@@ -3,6 +3,7 @@ import AppKit
 import Foundation
 import SwiftData
 import SwiftUI
+import VoxOSCore
 import os
 
 private final class RealtimeAudioChunkGate: @unchecked Sendable {

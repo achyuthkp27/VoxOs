@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// The Snippets tab: a phrase and the text pasted when that phrase is the whole dictation.
 struct VoiceSnippetsView: View {

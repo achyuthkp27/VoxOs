@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import SwiftUI
+import VoxOSCore
 import os
 
 struct DashboardContent: View {

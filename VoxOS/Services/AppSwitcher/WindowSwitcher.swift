@@ -4,6 +4,7 @@ import Carbon.HIToolbox
 import Combine
 import ScreenCaptureKit
 import SwiftUI
+import VoxOSCore
 import os
 
 /// The window switcher: Right Command (or the key chosen for the app switcher) and Tab shows the

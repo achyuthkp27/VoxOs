@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct OnboardingBackground: View {
     var body: some View {

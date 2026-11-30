@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import VoxOSCore
 
 struct ModeSettingsPanelView: View {
     @ObservedObject var modeManager: ModeManager

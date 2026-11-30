@@ -2,6 +2,7 @@ import AppKit
 import AudioToolbox
 import Combine
 import CoreAudio
+import VoxOSCore
 import os
 
 /// Volume and brightness in the notch instead of macOS's own pop-up.

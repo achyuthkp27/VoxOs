@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 @MainActor
 final class OllamaSetupModel: ObservableObject {

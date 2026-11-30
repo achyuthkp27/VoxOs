@@ -1,5 +1,6 @@
 import CoreAudio
 import SwiftUI
+import VoxOSCore
 
 struct AudioSetupView: View {
     @ObservedObject private var audioDeviceManager = AudioDeviceManager.shared

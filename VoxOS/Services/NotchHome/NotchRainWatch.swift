@@ -1,6 +1,7 @@
 import Combine
 import CoreLocation
 import Foundation
+import VoxOSCore
 
 /// "Rain in 15 min": a passing notice when rain is about to start where the Mac is.
 ///

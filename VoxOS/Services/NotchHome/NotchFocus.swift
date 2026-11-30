@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import VoxOSCore
 
 /// A passing notice when a Focus (Do Not Disturb, Work, Sleep…) turns on or off, with its own
 /// name and symbol.

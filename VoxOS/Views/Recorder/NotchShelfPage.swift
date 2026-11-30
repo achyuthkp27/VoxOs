@@ -2,6 +2,7 @@ import AppKit
 import CoreAudio
 import SwiftUI
 import UniformTypeIdentifiers
+import VoxOSCore
 
 struct NotchShelfPage: View {
     @ObservedObject var shelf: NotchShelf

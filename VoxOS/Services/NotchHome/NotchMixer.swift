@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import CoreAudio
+import VoxOSCore
 import os
 
 /// Per-app volume: each app that can play sound (every app in the Dock, and anything else playing),
@@ -203,7 +204,7 @@ final class NotchMixer: ObservableObject {
         let me = getpid()
         for process in Self.processObjects() {
             guard let pid = Self.pid(of: process), pid != me,
-                let app = ClaudeCodeTerminal.app(hosting: pid).flatMap({ NSRunningApplication(processIdentifier: $0) }),
+                let app = HostingApp.app(hosting: pid).flatMap({ NSRunningApplication(processIdentifier: $0) }),
                 let bundleID = app.bundleIdentifier
             else { continue }
             var entry = grouped[bundleID] ?? (app.localizedName ?? bundleID, [], false)

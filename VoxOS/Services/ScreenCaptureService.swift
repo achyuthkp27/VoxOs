@@ -3,6 +3,7 @@ import ApplicationServices
 import Foundation
 import ScreenCaptureKit
 import Vision
+import VoxOSCore
 
 @MainActor
 class ScreenCaptureService: ObservableObject {

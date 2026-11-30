@@ -1,4 +1,5 @@
 import Foundation
+import VoxOSCore
 
 /// The dashboard's two master switches, each over a whole side of VoxOS:
 /// - the voice assistant: dictation and the Agent, by their shortcuts (fn, ⌃⌃, mode and

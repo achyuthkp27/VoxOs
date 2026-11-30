@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 // MARK: - Weather page
 

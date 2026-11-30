@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 struct OnboardingTranscriptionSetupCard: View {
     let localModel: FluidAudioModel?

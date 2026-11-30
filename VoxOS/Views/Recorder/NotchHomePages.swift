@@ -2,6 +2,7 @@ import AppKit
 import CoreAudio
 import SwiftUI
 import UniformTypeIdentifiers
+import VoxOSCore
 
 /// The open notch's pages, in the order a sideways swipe walks them.
 enum NotchHomePage: String, CaseIterable, Identifiable {

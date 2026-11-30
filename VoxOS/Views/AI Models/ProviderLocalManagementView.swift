@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 struct LocalEnhancementServiceManagementView: View {
     @EnvironmentObject private var aiService: AIService

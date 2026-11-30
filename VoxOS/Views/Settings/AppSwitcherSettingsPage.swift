@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import VoxOSCore
 
 /// The App Switcher page: the switch and the key it listens to, the letters given to apps, the
 /// window switcher, and the apps it leaves alone, each its own section.

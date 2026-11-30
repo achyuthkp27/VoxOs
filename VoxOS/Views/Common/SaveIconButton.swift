@@ -1,6 +1,7 @@
 import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
+import VoxOSCore
 
 private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "SaveIconButton")
 

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import VoxOSCore
 
 @testable import VoxOS
 
@@ -795,11 +796,11 @@ struct ClaudeCodeTests {
     @Test func theTerminalIsTheNearestAppAboveTheCLI() {
         // CLI → zsh → login → terminal app, as under cmux.
         let parents: [pid_t: pid_t] = [400: 300, 300: 200, 200: 100]
-        #expect(ClaudeCodeTerminal.app(hosting: 400, parentOf: { parents[$0] }, isApp: { $0 == 100 }) == 100)
-        #expect(ClaudeCodeTerminal.app(hosting: 400, parentOf: { parents[$0] }, isApp: { _ in false }) == nil, "tmux")
-        #expect(ClaudeCodeTerminal.app(hosting: 7, parentOf: { $0 }, isApp: { _ in false }) == nil, "a loop ends")
+        #expect(HostingApp.app(hosting: 400, parentOf: { parents[$0] }, isApp: { $0 == 100 }) == 100)
+        #expect(HostingApp.app(hosting: 400, parentOf: { parents[$0] }, isApp: { _ in false }) == nil, "tmux")
+        #expect(HostingApp.app(hosting: 7, parentOf: { $0 }, isApp: { _ in false }) == nil, "a loop ends")
         // The test host is launchd's child, which counts as no parent.
-        #expect(ClaudeCodeTerminal.parent(of: getpid()) == (getppid() > 1 ? getppid() : nil))
+        #expect(HostingApp.parent(of: getpid()) == (getppid() > 1 ? getppid() : nil))
     }
 
     @Test func aRequestWaitsAsABandWhileItsTerminalIsInFront() {

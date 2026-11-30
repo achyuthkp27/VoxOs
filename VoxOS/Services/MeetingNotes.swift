@@ -1,6 +1,7 @@
 import AVFoundation
 import AppKit
 import Foundation
+import VoxOSCore
 import os
 
 /// Notes for a call: its sound is recorded while it lasts, then transcribed with who spoke,

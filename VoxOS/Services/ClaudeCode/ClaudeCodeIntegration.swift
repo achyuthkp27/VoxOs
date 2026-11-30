@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import VoxOSCore
 import os
 
 /// The Claude Code switch in Settings: installs or removes the hooks, starts or stops the bridge,

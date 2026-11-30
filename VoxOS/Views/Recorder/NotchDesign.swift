@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// The notch's measurements, material and motion in one place.
 ///

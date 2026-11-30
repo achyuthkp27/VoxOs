@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// Which page of settings: the voice assistant's, the notch's, the app switcher's, Focus Blur's,
 /// Voice Prompter's, or the rest.

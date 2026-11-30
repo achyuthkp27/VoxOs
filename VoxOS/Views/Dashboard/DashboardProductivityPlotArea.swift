@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import VoxOSCore
 
 struct DashboardProductivityPlotArea: View {
     @State private var hoveredPointID: Date?

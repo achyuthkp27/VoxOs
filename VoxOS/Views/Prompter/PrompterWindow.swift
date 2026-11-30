@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 /// The prompter's window: a black band that grows down out of the notch (or, on a display without
 /// one, out of the top edge where a notch would be), with the script centred under it, as close

@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import VoxOSCore
 import os
 
 /// macOS's notification banners, said again in the notch as they arrive: the app, the title and

@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct CompactHeroSection: View {
     let icon: String

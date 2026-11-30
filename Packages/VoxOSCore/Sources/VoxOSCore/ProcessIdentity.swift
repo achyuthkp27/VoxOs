@@ -5,6 +5,6 @@ import Foundation
 /// needs a permission (installing the keyboard tap) raises a fresh prompt on every test run and
 /// leaves a second "VoxOS" row in Privacy settings. The test host hosts tests; it does not
 /// need to listen to the keyboard.
-enum ProcessIdentity {
-    static let isTestHost = Bundle.main.bundleIdentifier?.hasSuffix(".testhost") == true
+public enum ProcessIdentity {
+    public static let isTestHost = Bundle.main.bundleIdentifier?.hasSuffix(".testhost") == true
 }

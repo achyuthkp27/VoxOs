@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import VoxOSCore
 
 /// History → Review: the words VoxOS probably misheard in this dictation, and a one-click way
 /// to stop it happening again. Suggestions come from the cleaned-up text, or from the user's

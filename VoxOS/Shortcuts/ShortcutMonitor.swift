@@ -1,6 +1,7 @@
 import AppKit
 import CoreGraphics
 import Foundation
+import VoxOSCore
 import os
 
 // Shared by the event tap's thread and the main thread: its state is behind `stateLock`.

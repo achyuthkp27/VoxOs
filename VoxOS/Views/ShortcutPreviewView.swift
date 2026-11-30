@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct ShortcutPreviewView: View {
     private let components: [String]?

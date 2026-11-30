@@ -2,6 +2,7 @@ import AppKit
 import CoreAudio
 import SwiftUI
 import UniformTypeIdentifiers
+import VoxOSCore
 
 /// One page for the extras, so they do not each take a page: each app's volume, the sound output
 /// and the microphone (each when switched on in Settings), with keeping the Mac awake and pinning

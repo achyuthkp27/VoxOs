@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct OnboardingAPIScreen: View {
     @ObservedObject var aiService: AIService

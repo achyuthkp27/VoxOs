@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct HistoryShortcutTipView: View {
     var body: some View {

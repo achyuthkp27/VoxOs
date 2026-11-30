@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E1A0C1022FB0000000000001 /* VoxOSCore in Frameworks */ = {isa = PBXBuildFile; productRef = E1A0C1012FB0000000000001 /* VoxOSCore */; };
 		E1342C1F2EB4844800CED8A2 /* Atomics in Frameworks */ = {isa = PBXBuildFile; productRef = E1342C1E2EB4844800CED8A2 /* Atomics */; };
 		E13461ED2FD1CCCD005B6A81 /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = E13461EC2FD1CCCD005B6A81 /* MarkdownUI */; };
 		E161D4A12F41ECB90086F83D /* CloudKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E161D4A02F41ECB90086F83D /* CloudKit.framework */; };
@@ -134,6 +135,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E1A0C1022FB0000000000001 /* VoxOSCore in Frameworks */,
 				E1342C1F2EB4844800CED8A2 /* Atomics in Frameworks */,
 				E1F350112F1D10D600790A2C /* whisper.xcframework in Frameworks */,
 				E1D7EF992E35E16C00640029 /* MediaRemoteAdapter in Frameworks */,
@@ -236,6 +238,7 @@
 			);
 			name = VoxOS;
 			packageProductDependencies = (
+				E1A0C1012FB0000000000001 /* VoxOSCore */,
 				E1ADD45E2CC544F100303ECB /* Sparkle */,
 				E1D7EF982E35E16C00640029 /* MediaRemoteAdapter */,
 				E1A0C0022FB0000000000001 /* VoxOSNowPlaying */,
@@ -334,6 +337,7 @@
 			mainGroup = E11473A72CBE0F0A00318EE4;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				E1A0C1002FB0000000000001 /* XCLocalSwiftPackageReference "Packages/VoxOSCore" */,
 				E1ADD45D2CC544F100303ECB /* XCRemoteSwiftPackageReference "Sparkle" */,
 				E1D7EF972E35E16C00640029 /* XCRemoteSwiftPackageReference "mediaremote-adapter" */,
 				E1A0C0042FB0000000000001 /* XCLocalSwiftPackageReference "Packages/VoxOSNowPlaying" */,
@@ -758,6 +762,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		E1A0C1002FB0000000000001 /* XCLocalSwiftPackageReference "Packages/VoxOSCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/VoxOSCore;
+		};
 		E1A0C0042FB0000000000001 /* XCLocalSwiftPackageReference "Packages/VoxOSNowPlaying" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/VoxOSNowPlaying;
@@ -866,6 +874,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		E1A0C1012FB0000000000001 /* VoxOSCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E1A0C1002FB0000000000001 /* XCLocalSwiftPackageReference "Packages/VoxOSCore" */;
+			productName = VoxOSCore;
+		};
 		E1342C1E2EB4844800CED8A2 /* Atomics */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = E1342C1D2EB4844800CED8A2 /* XCRemoteSwiftPackageReference "swift-atomics" */;

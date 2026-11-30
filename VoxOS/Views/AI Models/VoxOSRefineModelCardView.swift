@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 struct VoxOSRefineModelCardView: View {
     @ObservedObject var service: VoxOSRefineService

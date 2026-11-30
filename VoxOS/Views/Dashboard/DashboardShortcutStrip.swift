@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// Quick actions as one quiet line at the foot of the page: each live recording shortcut as a
 /// keycap with what it does. No cards, so it reminds without competing with the stats. Reads the

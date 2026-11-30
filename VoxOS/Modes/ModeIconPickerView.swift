@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct ModeIconView: View {
     let icon: ModeIcon

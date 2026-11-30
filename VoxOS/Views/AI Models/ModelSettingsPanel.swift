@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct ModelSettingsPanel: View {
     @State private var selectedTab: ModelSettingsTab = .transcription

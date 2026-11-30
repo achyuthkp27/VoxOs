@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// The prism, as bars: each mode's share of the range's words in its spectrum colour, largest
 /// first. Modes past the fifth fold into "Other" so the panel stays short.

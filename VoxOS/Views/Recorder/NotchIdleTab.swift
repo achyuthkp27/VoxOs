@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import SwiftUI
+import VoxOSCore
 import os
 
 /// The resting notch tab: a slim lip under the physical notch that is always there, grows when

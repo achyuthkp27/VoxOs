@@ -259,7 +259,7 @@ test: check
 # toolchain rather than on PATH, hence `xcrun`.
 # AlwaysUseLowerCamelCase and ReplaceForEachWithForLoop are off: the first cannot tell
 # a Codable property whose name is a wire-format JSON key from a badly named constant, and the second is a style opinion with no behaviour change.
-SWIFT_FORMAT_PATHS := VoxOS Shared VoxOSTests VoxOSRefineXPC
+SWIFT_FORMAT_PATHS := VoxOS Shared VoxOSTests VoxOSRefineXPC Packages
 
 lint:
 	@xcrun swift-format lint --strict --recursive --parallel $(SWIFT_FORMAT_PATHS)

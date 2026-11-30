@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct TranscribeCppModelCardView: View {
     let model: TranscribeCppModel

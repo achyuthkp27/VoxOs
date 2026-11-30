@@ -2,6 +2,7 @@ import AppKit
 import CoreAudio
 import SwiftUI
 import UniformTypeIdentifiers
+import VoxOSCore
 
 /// The Calendar page: the month beside a row of days, the picked one in the middle; under them
 /// that day as an agenda — all-day events as chips, timed ones on a time column with their

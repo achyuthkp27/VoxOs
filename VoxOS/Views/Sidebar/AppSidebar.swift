@@ -1,6 +1,7 @@
 import AppKit
 import SwiftData
 import SwiftUI
+import VoxOSCore
 
 /// The app's navigation: a glass column that names every page under what it is for, or, when
 /// collapsed, an icon rail that gives the page the width. The selected row is a quiet violet

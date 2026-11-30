@@ -3,6 +3,7 @@ import Combine
 import CoreAudio
 import CoreMediaIO
 import Foundation
+import VoxOSCore
 
 /// Whether another app is using the microphone or a camera, for a band in the notch with a
 /// switch to mute the microphone.
@@ -94,7 +95,7 @@ final class NotchPrivacy: ObservableObject {
 
     private static func app(for reading: PrivacyWatcher.Reading) -> String? {
         for pid in reading.microphonePIDs {
-            if let app = ClaudeCodeTerminal.app(hosting: pid),
+            if let app = HostingApp.app(hosting: pid),
                 let bundleID = NSRunningApplication(processIdentifier: app)?.bundleIdentifier
             {
                 return bundleID

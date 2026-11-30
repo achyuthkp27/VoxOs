@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import Foundation
 import SwiftUI
+import VoxOSCore
 import os
 
 enum RecorderPanelStyle: String, CaseIterable, Identifiable {

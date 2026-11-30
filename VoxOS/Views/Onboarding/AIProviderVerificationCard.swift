@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import VoxOSCore
 
 struct AIProviderVerificationCard: View {
     @ObservedObject var aiService: AIService

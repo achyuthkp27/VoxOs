@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import SwiftUI
+import VoxOSCore
 import os
 
 /// Asked once: turn the integration on from the notch itself.

@@ -2,6 +2,7 @@ import Combine
 import EventKit
 import Foundation
 import SwiftUI
+import VoxOSCore
 
 /// The notch's Today page: the next few events and the weather; and, collapsed, a countdown to
 /// the next meeting with a way to join it.

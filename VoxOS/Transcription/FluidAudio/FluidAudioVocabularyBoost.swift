@@ -1,5 +1,6 @@
 import FluidAudio
 import Foundation
+import VoxOSCore
 import os
 
 /// Biases local Parakeet transcription toward the user's Dictionary words, so "Ollama" or

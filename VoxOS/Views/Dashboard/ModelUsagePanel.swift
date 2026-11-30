@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct ModelUsagePanel: View {
     let summary: ModelUsageSummary

@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct NativeAppleLanguageAssetControl: View {
     let localeIdentifier: String

@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct CustomProviderManagementView: View {
     @ObservedObject var customModelManager: CustomCloudModelManager

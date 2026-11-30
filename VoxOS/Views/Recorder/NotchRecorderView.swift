@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct NotchRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     @ObservedObject var stateProvider: S

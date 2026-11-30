@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// Background Agent jobs on the Dashboard: running ones with a spinner and Cancel, finished
 /// ones with their report. Hidden when there are none.

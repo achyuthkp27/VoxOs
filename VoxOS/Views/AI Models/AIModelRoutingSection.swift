@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 /// AI Models → Your setup: which language model writes for every mode, which one runs the
 /// Agent, and which one steps in when the first fails. Three tiles that each open a menu,

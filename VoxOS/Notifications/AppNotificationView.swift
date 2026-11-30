@@ -1,4 +1,5 @@
 import SwiftUI
+import VoxOSCore
 
 struct AppNotificationView: View {
     let title: String
