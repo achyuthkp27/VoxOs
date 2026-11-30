@@ -232,6 +232,27 @@ final class Prompter: ObservableObject {
         if words > 0 { cursor = min(cursor + words, script.spokenWords.count) }
     }
 
+    /// The microphone's tap: straight to the recogniser from the audio thread; only the meter
+    /// goes to the main one. Built outside the main actor because AVAudioEngine calls it on its
+    /// own thread, where Swift 6 stops the app if the closure is main-actor.
+    nonisolated static func tap(
+        feeding feed: PrompterFeed, onLevel: @escaping @MainActor @Sendable (Float) -> Void
+    ) -> AVAudioNodeTapBlock {
+        { buffer, _ in
+            feed.append(buffer)
+            let level = meter(buffer)
+            Task { @MainActor in onLevel(level) }
+        }
+    }
+
+    private func heard(_ level: Float) {
+        self.level = self.level * 0.6 + level * 0.4
+        guard follow == .pace else { return }
+        let sensitivity = UserDefaults.standard.double(forKey: DefaultsKeys.prompterMicSensitivity)
+        let speaking = voiceGate.hear(level: self.level, sensitivity: sensitivity, at: Date())
+        if speaking != isSpeaking { isSpeaking = speaking }
+    }
+
     /// The microphone into the meter (and, following words, into the recogniser).
     private func startAudio() -> Bool {
         let input = audioEngine.inputNode
@@ -241,21 +262,8 @@ final class Prompter: ObservableObject {
             return false
         }
         input.removeTap(onBus: 0)
-        let feed = self.feed
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-            // Straight to the recogniser from the audio thread; only the meter goes to the main one.
-            feed.append(buffer)
-            let level = Self.meter(buffer)
-            Task { @MainActor in
-                guard let self else { return }
-                self.level = self.level * 0.6 + level * 0.4
-                if self.follow == .pace {
-                    let sensitivity = UserDefaults.standard.double(forKey: DefaultsKeys.prompterMicSensitivity)
-                    let speaking = self.voiceGate.hear(level: self.level, sensitivity: sensitivity, at: Date())
-                    if speaking != self.isSpeaking { self.isSpeaking = speaking }
-                }
-            }
-        }
+        let tap = Self.tap(feeding: feed) { [weak self] level in self?.heard(level) }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: tap)
         do {
             audioEngine.prepare()
             try audioEngine.start()
@@ -302,10 +310,11 @@ final class Prompter: ObservableObject {
         self.request = request
         feed.set(request)
         let startCursor = cursor
-        task = recognizer.recognitionTask(with: request) { [weak self] result, error in
+        // @Sendable, so not main-actor: the recogniser picks the thread it answers on.
+        task = recognizer.recognitionTask(with: request) { @Sendable [weak self] result, error in
             let heard = result?.bestTranscription.segments.map { PrompterScript.normalize($0.substring) } ?? []
             let ended = error != nil || result?.isFinal == true
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self, current == self.generation else { return }
                 if !heard.isEmpty, !self.isHoverPaused {
                     let next = PrompterAligner.advance(
@@ -343,7 +352,10 @@ final class Prompter: ObservableObject {
         case .denied, .restricted: return false
         default:
             return await withCheckedContinuation { continuation in
-                SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0 == .authorized) }
+                // Answered on a background thread, so @Sendable rather than main-actor.
+                SFSpeechRecognizer.requestAuthorization { @Sendable status in
+                    continuation.resume(returning: status == .authorized)
+                }
             }
         }
     }

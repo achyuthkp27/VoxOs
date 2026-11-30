@@ -418,6 +418,23 @@ class AudioDeviceManager: ObservableObject {
         fallbackToDefaultDevice()
     }
 
+    // Core Audio calls its listeners on its own thread. They are built outside the main actor:
+    // a closure written inside a main-actor method is itself main-actor, and Swift 6 stops the
+    // app when one is called on another thread.
+    nonisolated static let deviceListListener: AudioObjectPropertyListenerProc = { _, _, _, userData in
+        guard let userData else { return noErr }
+        let manager = Unmanaged<AudioDeviceManager>.fromOpaque(userData).takeUnretainedValue()
+        DispatchQueue.main.async { manager.handleDeviceListChange() }
+        return noErr
+    }
+
+    nonisolated static let defaultInputListener: AudioObjectPropertyListenerProc = { _, _, _, userData in
+        guard let userData else { return noErr }
+        let manager = Unmanaged<AudioDeviceManager>.fromOpaque(userData).takeUnretainedValue()
+        DispatchQueue.main.async { manager.notifyDeviceChange() }
+        return noErr
+    }
+
     private func setupDeviceChangeNotifications() {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyDevices,
@@ -430,13 +447,7 @@ class AudioDeviceManager: ObservableObject {
         let status = AudioObjectAddPropertyListener(
             systemObjectID,
             &address,
-            { (_, _, _, userData) -> OSStatus in
-                let manager = Unmanaged<AudioDeviceManager>.fromOpaque(userData!).takeUnretainedValue()
-                DispatchQueue.main.async {
-                    manager.handleDeviceListChange()
-                }
-                return noErr
-            },
+            Self.deviceListListener,
             UnsafeMutableRawPointer(Unmanaged.passUnretained(self).toOpaque())
         )
 
@@ -452,13 +463,7 @@ class AudioDeviceManager: ObservableObject {
         _ = AudioObjectAddPropertyListener(
             systemObjectID,
             &defaultInputAddress,
-            { (_, _, _, userData) -> OSStatus in
-                let manager = Unmanaged<AudioDeviceManager>.fromOpaque(userData!).takeUnretainedValue()
-                DispatchQueue.main.async {
-                    manager.notifyDeviceChange()
-                }
-                return noErr
-            },
+            Self.defaultInputListener,
             UnsafeMutableRawPointer(Unmanaged.passUnretained(self).toOpaque())
         )
     }

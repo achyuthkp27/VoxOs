@@ -155,7 +155,7 @@ class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
         currentTime = time
     }
 
-    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         // Delegate callbacks arrive on the main thread, but the published state is only ever
         // touched from there, so hop explicitly rather than rely on it.
         DispatchQueue.main.async { [weak self] in
