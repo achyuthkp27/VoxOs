@@ -21,6 +21,7 @@ enum ShortcutValidationError: Equatable {
     }
 }
 
+@MainActor
 enum ShortcutValidator {
     static func validationError(for shortcut: Shortcut, action: ShortcutAction) -> ShortcutValidationError? {
         if let error = userRecordingShortcutError(for: shortcut, action: action) {
@@ -110,7 +111,7 @@ enum ShortcutValidator {
             ShortcutAction.legacyKeyboardShortcutActions
             + ShortcutAction.globalUtilityActions
             + [.agentDoubleTap, .dictateAndSend]
-            + ModeManager.currentConfigurations.map { ShortcutAction.mode($0.id) }
+            + ModeManager.shared.configurations.map { ShortcutAction.mode($0.id) }
 
         return actions.filter { seenActions.insert($0).inserted }
     }

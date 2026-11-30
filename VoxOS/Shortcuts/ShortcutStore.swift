@@ -49,6 +49,7 @@ enum ShortcutStore {
         NotificationCenter.default.post(name: shortcutDidChange, object: action)
     }
 
+    @MainActor
     static func setShortcut(_ shortcut: Shortcut?, for action: ShortcutAction) {
         guard action.isStored else {
             return
@@ -78,6 +79,7 @@ enum ShortcutStore {
         )
     }
 
+    @MainActor
     static func seedShortcut(
         _ shortcut: Shortcut,
         for action: ShortcutAction,

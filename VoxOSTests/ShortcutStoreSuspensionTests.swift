@@ -9,6 +9,7 @@ import Testing
 @Suite(.serialized)
 struct ShortcutStoreSuspensionTests {
 
+    @MainActor
     @Test func suspensionHidesTheShortcutWithoutTouchingStorage() {
         let action = ShortcutAction.pasteLastTranscription
         // An odd combination nothing else claims, so the validator lets it through.

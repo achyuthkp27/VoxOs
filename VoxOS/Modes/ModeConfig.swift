@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 enum AutoSendKey: String, Codable, CaseIterable {
     case none = "none"
@@ -307,17 +306,7 @@ enum ModeRemovalResult {
 @MainActor
 class ModeManager: ObservableObject {
     static let shared = ModeManager()
-    @Published var configurations: [ModeConfig] = [] {
-        didSet { Self.publish(configurations) }
-    }
-
-    /// A copy of `configurations` for code off the main actor (shortcut names and validation).
-    nonisolated private static let mirror = OSAllocatedUnfairLock<[ModeConfig]>(initialState: [])
-    nonisolated static var currentConfigurations: [ModeConfig] { mirror.withLock { $0 } }
-
-    nonisolated private static func publish(_ configurations: [ModeConfig]) {
-        mirror.withLock { $0 = configurations }
-    }
+    @Published var configurations: [ModeConfig] = []
     @Published var activeConfiguration: ModeConfig?
 
     private let configKey = "modeConfigurationsV2"
@@ -325,7 +314,6 @@ class ModeManager: ObservableObject {
 
     private init() {
         loadConfigurations()
-        Self.publish(configurations)
 
         if let activeConfigIdString = UserDefaults.standard.string(forKey: activeConfigIdKey),
             let activeConfigId = UUID(uuidString: activeConfigIdString)

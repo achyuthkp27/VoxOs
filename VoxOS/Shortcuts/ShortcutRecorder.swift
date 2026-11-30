@@ -155,18 +155,20 @@ private struct ShortcutKeyCap: View {
     }
 }
 
+@MainActor
 final class ShortcutRecorderModel: ObservableObject {
     @Published var isRecording = false
     @Published var previewShortcut: Shortcut?
 
-    private var localMonitor: Any?
+    /// Written on the main actor; deinit reads it once nothing else holds self.
+    nonisolated(unsafe) private var localMonitor: Any?
     private var onCapture: ((Shortcut) -> Void)?
     private var activeAction: ShortcutAction?
     private var pendingModifierShortcut: Shortcut?
     private var peakModifierFlags: NSEvent.ModifierFlags = []
 
     deinit {
-        removeRecordingMonitor()
+        if let localMonitor { NSEvent.removeMonitor(localMonitor) }
     }
 
     func start(action: ShortcutAction, onCapture: @escaping (Shortcut) -> Void) {
@@ -226,12 +228,10 @@ final class ShortcutRecorderModel: ObservableObject {
     }
 
     private func showErrorNotification(_ title: String) {
-        Task { @MainActor in
-            NotificationManager.shared.showNotification(
-                title: title,
-                type: .error
-            )
-        }
+        NotificationManager.shared.showNotification(
+            title: title,
+            type: .error
+        )
     }
 
     private func installRecordingMonitor() {

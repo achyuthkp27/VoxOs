@@ -80,6 +80,7 @@ enum ShortcutAction: Hashable {
         }
     }
 
+    @MainActor
     var displayName: String {
         switch self {
         case .primaryRecording:
@@ -117,7 +118,7 @@ enum ShortcutAction: Hashable {
         case .dictateAndSend:
             return String(localized: "Dictate and Send")
         case .mode(let id):
-            if let config = ModeManager.currentConfigurations.first(where: { $0.id == id }) {
+            if let config = ModeManager.shared.getConfiguration(with: id) {
                 return String(format: String(localized: "%@ Mode"), config.name)
             }
 

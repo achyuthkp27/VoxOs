@@ -30,11 +30,13 @@ struct ShortcutBackup: Codable {
 }
 
 enum ShortcutMigration {
+    @MainActor
     static func migrateLegacyShortcutsIfNeeded() {
         discardLegacyCustomRecordingShortcutsIfNeeded()
         migrateLegacyKeyboardShortcutsIfNeeded()
     }
 
+    @MainActor
     static func migrateLegacyKeyboardShortcutsIfNeeded() {
         let migrationKey = "Shortcut_LegacyKeyboardShortcutsMigrated"
         guard !UserDefaults.standard.bool(forKey: migrationKey) else {
@@ -45,13 +47,14 @@ enum ShortcutMigration {
             migrateLegacyKeyboardShortcut(for: action)
         }
 
-        for config in ModeManager.currentConfigurations {
+        for config in ModeManager.shared.configurations {
             migrateLegacyKeyboardShortcut(for: .mode(config.id))
         }
 
         UserDefaults.standard.set(true, forKey: migrationKey)
     }
 
+    @MainActor
     static func migrateShortcutSelection(
         action: ShortcutAction,
         allowsNone: Bool
@@ -110,6 +113,7 @@ enum ShortcutMigration {
         return .hybrid
     }
 
+    @MainActor
     private static func shortcutSelection(
         from storedValue: String,
         savingTo userDefaultsKey: String,
@@ -163,6 +167,7 @@ enum ShortcutMigration {
         }
     }
 
+    @MainActor
     static func migrateLegacyKeyboardShortcut(for action: ShortcutAction) {
         defer {
             removeLegacyKeyboardShortcut(for: action)
