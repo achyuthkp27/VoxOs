@@ -11,6 +11,10 @@ enum AgentToolExecutor {
 
     static let maxResultChars = 12_000
 
+    /// Appended to the tool result when the model answered it with nothing.
+    static let emptyReplyNudge =
+        "Your previous reply was empty. Reply with the next tool-call JSON, or one plain-text sentence if the task is done."
+
     static func clipResult(_ json: String) -> String {
         guard json.count > maxResultChars else { return json }
         return String(json.prefix(maxResultChars)) + "… [truncated: \(json.count) characters in total]"
@@ -87,12 +91,12 @@ enum AgentToolExecutor {
                 (try? JSONSerialization.data(withJSONObject: result))
                     .flatMap { String(data: $0, encoding: .utf8) } ?? "{\"error\":\"unserializable result\"}")
 
+            let toolResultMessage =
+                "TOOL_RESULT \(call.name): \(resultJSON)\n"
+                + "If the task needs another tool, reply with the next tool-call JSON only. "
+                + "Otherwise reply with one short plain-text sentence saying what was done."
             messages.append(.assistant(reply))
-            messages.append(
-                .user(
-                    "TOOL_RESULT \(call.name): \(resultJSON)\n"
-                        + "If the task needs another tool, reply with the next tool-call JSON only. "
-                        + "Otherwise reply with one short plain-text sentence saying what was done."))
+            messages.append(.user(toolResultMessage))
 
             if !background { AgentProgress.set("Thinking…") }
             do {
@@ -103,6 +107,17 @@ enum AgentToolExecutor {
                     systemPrompt: systemPrompt,
                     timeout: timeout
                 )
+                // An empty answer mid-task would end the run after its first step ("open
+                // WhatsApp" done, the message never typed). Ask once more, saying it was empty.
+                if reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !Task.isCancelled {
+                    reply = try await aiService.completeChat(
+                        provider: provider,
+                        modelName: modelName,
+                        messages: Array(messages.dropLast()) + [.user(toolResultMessage + "\n" + emptyReplyNudge)],
+                        systemPrompt: systemPrompt,
+                        timeout: timeout
+                    )
+                }
             } catch {
                 let done = executed.joined(separator: ", ")
                 return "Ran \(done), but the follow-up model call failed: \(error.localizedDescription)"

@@ -109,10 +109,13 @@ class OllamaService: ObservableObject {
         switch error {
         case .invalidURL:
             return .invalidURL
-        case .httpError(let statusCode, _):
+        case .httpError(let statusCode, let message):
             if statusCode == 404 { return .modelNotFound }
-            if statusCode == 500 { return .serverError }
-            return .invalidResponse
+            // Ollama says what went wrong ("Add usage credits…" for a cloud model, a model that
+            // failed to load); that beats a generic "invalid response".
+            let text = ProviderErrorText.readable(message)
+            if !text.isEmpty { return .providerMessage(text) }
+            return statusCode == 500 ? .serverError : .invalidResponse
         case .networkError:
             return .serviceUnavailable
         case .noResultReturned, .decodingError:
@@ -138,6 +141,7 @@ enum LocalAIError: Error, LocalizedError {
     case serverError
     case invalidRequest
     case timeout
+    case providerMessage(String)
 
     var errorDescription: String? {
         switch self {
@@ -155,6 +159,8 @@ enum LocalAIError: Error, LocalizedError {
             return String(localized: "System prompt is required")
         case .timeout:
             return String(localized: "Ollama request timed out")
+        case .providerMessage(let text):
+            return String(format: String(localized: "Ollama: %@"), text)
         }
     }
 }

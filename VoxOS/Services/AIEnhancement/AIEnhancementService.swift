@@ -309,7 +309,8 @@ class AIEnhancementService: ObservableObject {
     private func makeRequest(
         text: String,
         configuration: EnhancementRuntimeConfiguration,
-        contextSnapshot: RecordingContextSnapshot?
+        contextSnapshot: RecordingContextSnapshot?,
+        reminder: String? = nil
     ) async throws -> (text: String, systemMessage: String?, userMessage: String?) {
         guard isConfigured(for: configuration) else {
             throw EnhancementError.notConfigured
@@ -365,7 +366,7 @@ class AIEnhancementService: ObservableObject {
             base: baseTimeout,
             isAgentConversation: AgentToolExecutor.isAgentConversation(systemPrompt: prompt.finalPromptText),
             wordCount: WordCounter.count(in: text))
-        let formattedText = "\n<TRANSCRIPT>\n\(text)\n</TRANSCRIPT>"
+        let formattedText = "\n<TRANSCRIPT>\n\(text)\n</TRANSCRIPT>" + (reminder.map { "\n\n\($0)" } ?? "")
         let systemMessage = await getSystemMessage(
             prompt: prompt,
             configuration: configuration,
@@ -523,7 +524,7 @@ class AIEnhancementService: ObservableObject {
         case .httpError(let statusCode, let message):
             if statusCode == 429 { return .rateLimitExceeded }
             if (500...599).contains(statusCode) { return .serverError }
-            return .customError("HTTP \(statusCode): \(message)")
+            return .customError("HTTP \(statusCode): \(ProviderErrorText.readable(message))")
         case .noResultReturned:
             return .enhancementFailed
         case .networkError:
@@ -548,14 +549,31 @@ class AIEnhancementService: ObservableObject {
     private func makeRequestWithRetry(
         text: String,
         configuration: EnhancementRuntimeConfiguration,
-        contextSnapshot: RecordingContextSnapshot?
+        contextSnapshot: RecordingContextSnapshot?,
+        reminder: String? = nil
     ) async throws -> (text: String, systemMessage: String?, userMessage: String?) {
         try await Self.retryingOnceOnTimeout(
             retryOnTimeout,
             onRetry: { logger.warning("Request timed out, retrying once (retry on timeout enabled)...") },
             attempt: {
-                try await makeRequest(text: text, configuration: configuration, contextSnapshot: contextSnapshot)
+                try await makeRequest(
+                    text: text, configuration: configuration, contextSnapshot: contextSnapshot, reminder: reminder)
             })
+    }
+
+    /// Added after the transcript when an Agent model answered with nothing: some models
+    /// (gpt-oss on Groq) return an empty message now and then, and a second ask usually lands.
+    nonisolated static let emptyAgentReplyReminder =
+        "Your previous answer to this request was empty. Reply now with exactly one tool-call JSON object, or one plain-text sentence if no tool is needed."
+
+    /// What the user sees when an Agent model still answers with nothing: which model, so
+    /// they know what to change.
+    nonisolated static func emptyAgentReplyMessage(provider: AIProvider?, modelName: String?) -> String {
+        let model = [provider?.rawValue, modelName].compactMap { $0 }.joined(separator: " ")
+        return String(
+            format: String(
+                localized: "%@ sent back an empty reply. Ask again, or pick another model for the Agent in Modes."),
+            model.isEmpty ? String(localized: "The model") : model)
     }
 
     /// Runs `attempt`, and once more after a timeout when `retryOnTimeout` is on. A dropped or
@@ -616,6 +634,21 @@ class AIEnhancementService: ObservableObject {
             )
         }
 
+        let isAgent = AgentToolExecutor.isAgentConversation(systemPrompt: configuration.prompt?.finalPromptText)
+        if result.text.isEmpty, !text.isEmpty, isAgent {
+            let model = configuration.modelName ?? configuration.provider?.defaultModel ?? "?"
+            logger.warning(
+                "Agent model \(model, privacy: .public) sent back an empty reply; asking it once more")
+            try Task.checkCancellation()
+            if let retried = try? await makeRequestWithRetry(
+                text: text, configuration: configuration, contextSnapshot: contextSnapshot,
+                reminder: Self.emptyAgentReplyReminder),
+                !retried.text.isEmpty
+            {
+                return (retried, configuration)
+            }
+        }
+
         if result.text.isEmpty, !text.isEmpty, let fallback = fallbackConfiguration() {
             logger.warning("Main model sent back an empty reply, trying the fallback model")
             if let retried = try? await makeRequestWithRetry(
@@ -666,6 +699,13 @@ class AIEnhancementService: ObservableObject {
                     modelName: configuration.modelName,
                     aiService: aiService
                 )
+                // Only a run that did nothing ends empty: one that ran tools says what they did.
+                if resultText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    throw EnhancementError.customError(
+                        Self.emptyAgentReplyMessage(
+                            provider: configuration.provider,
+                            modelName: configuration.modelName ?? configuration.provider?.defaultModel))
+                }
             }
             let endTime = Date()
             let duration = endTime.timeIntervalSince(startTime)
