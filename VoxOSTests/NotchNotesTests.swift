@@ -264,6 +264,16 @@ struct NotchNotesTests {
         #expect(ordered.map(\.name) == ["Music", "Zoom", "Arc"])
     }
 
+    /// The process list is followed while the page is up or anything is turned down or moved,
+    /// and only then; following it is what re-applies a level to an app's new helper.
+    @Test func mixerFollowsProcessesOnlyWhileItMatters() {
+        #expect(!NotchMixer.needsProcessList(pageVisible: false, hasTaps: false, gains: [1, 1], hasOutputs: false))
+        #expect(NotchMixer.needsProcessList(pageVisible: true, hasTaps: false, gains: [], hasOutputs: false))
+        #expect(NotchMixer.needsProcessList(pageVisible: false, hasTaps: false, gains: [0.4], hasOutputs: false))
+        #expect(NotchMixer.needsProcessList(pageVisible: false, hasTaps: true, gains: [], hasOutputs: false))
+        #expect(NotchMixer.needsProcessList(pageVisible: false, hasTaps: false, gains: [], hasOutputs: true))
+    }
+
     @Test func theTimerTakesItsSessionsColour() {
         #expect(NotchTimerPage.faceColor(for: .focus) != NotchTimerPage.faceColor(for: .shortBreak))
         #expect(NotchTimerPage.settingsHeight > NotchTimerPage.cardHeight)

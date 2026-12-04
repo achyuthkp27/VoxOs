@@ -52,6 +52,8 @@ final class NotchMixer: ObservableObject {
     private var outputs: [String: String] = [:]
     private var taps: [String: AppVolumeTap] = [:]
     private var listening = false
+    /// Whether the Sound page's app list is on screen.
+    private var pageVisible = false
     private var listener: AudioObjectPropertyListenerBlock?
     private let logger = Logger(subsystem: "com.achyuthkp.voxos", category: "NotchMixer")
 
@@ -62,11 +64,21 @@ final class NotchMixer: ObservableObject {
     /// While the Sound page is on screen, or any app is turned down, the list follows the
     /// processes that come and go.
     func setVisible(_ visible: Bool) {
-        let wanted = visible || !taps.isEmpty || gains.values.contains { $0 < 0.999 } || !outputs.isEmpty
-        guard wanted != listening else {
-            if visible { reload() }
-            return
-        }
+        pageVisible = visible
+        let started = updateListener()
+        if visible || started { reload() }
+    }
+
+    /// Follows the process list while it matters: the page is up, or an app is turned down or
+    /// sent elsewhere. Never reloads by itself — `apply` calls this, and `reload` calls
+    /// `apply`, so a reload here looped forever when an app's tap could not be made.
+    /// Returns true when it just started listening.
+    @discardableResult
+    private func updateListener() -> Bool {
+        let wanted = Self.needsProcessList(
+            pageVisible: pageVisible, hasTaps: !taps.isEmpty, gains: Array(gains.values),
+            hasOutputs: !outputs.isEmpty)
+        guard wanted != listening else { return false }
         listening = wanted
         var address = Self.processListAddress
         if wanted {
@@ -75,11 +87,19 @@ final class NotchMixer: ObservableObject {
             }
             AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, block)
             listener = block
-            reload()
-        } else if let listener {
+            return true
+        }
+        if let listener {
             AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
             self.listener = nil
         }
+        return false
+    }
+
+    nonisolated static func needsProcessList(pageVisible: Bool, hasTaps: Bool, gains: [Float], hasOutputs: Bool)
+        -> Bool
+    {
+        pageVisible || hasTaps || gains.contains { $0 < 0.999 } || hasOutputs
     }
 
     func setGain(_ gain: Float, for bundleID: String) {
@@ -134,7 +154,10 @@ final class NotchMixer: ObservableObject {
             apps[index].output = outputs[apps[index].bundleID]
         }
         for bundleID in touched { apply(bundleID) }
-        setVisible(listening)
+        // Apps the preset names may not be listed yet (a call that just started): list them,
+        // which applies their levels.
+        updateListener()
+        if listening { reload() }
     }
 
     /// What is set now, unnamed, to go back to after a preset applied for a while (a call).
@@ -278,7 +301,7 @@ final class NotchMixer: ObservableObject {
                 logger.error("Per-app volume tap not created for \(bundleID, privacy: .public)")
             }
         }
-        setVisible(listening)
+        updateListener()
     }
 
     // MARK: Core Audio
