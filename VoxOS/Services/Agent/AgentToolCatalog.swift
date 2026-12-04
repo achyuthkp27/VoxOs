@@ -78,6 +78,11 @@ enum AgentToolCatalog {
             "Coding: coding_sessions {} -> recent Claude Code sessions (id, project, first prompt, last used) · resume_coding_session {\"id\"} -> opens it in Terminal; Codex is not installed"
         ),
         (
+            "sending",
+            ["whatsapp", "send", "message", "msg", "text", "imessage", "contact", "contacts", "number"],
+            "Sending to people: whatsapp_send {\"to\": name or number,\"text\",\"send\": bool?} and messages_send {\"to\": name, number or email,\"text\"} look names up in Contacts (contacts_find {\"name\"} lists matches). whatsapp_send without send opens the chat with the text typed; with \"send\": true, only when the user said send, it returns confirm_required and the user's next request confirms it. When more than one match comes back, ask which one."
+        ),
+        (
             "messages",
             [
                 "imessage", "imessages", "text message", "text messages", "texted", "messages app", "sms",

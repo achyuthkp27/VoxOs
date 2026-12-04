@@ -26,7 +26,7 @@ enum AgentRunScope {
         case "messages_send", "set_control_mode":
             return "this needs the user's confirmation; say in the final reply what to ask for"
         // Written as one condition: a `where` on a multi-pattern case guards only its last pattern.
-        case "mail_compose", "gmail_compose", "slack_send":
+        case "mail_compose", "gmail_compose", "slack_send", "whatsapp_send":
             return sends
                 ? "sending needs the user's confirmation; leave a draft instead and say so in the final reply"
                 : askBeforeActingReason(tool, args)

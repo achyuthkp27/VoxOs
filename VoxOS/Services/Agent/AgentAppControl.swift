@@ -59,7 +59,7 @@ extension AgentControlMode {
         "reminders_add": "com.apple.reminders",
         "music_play": "com.apple.Music", "music_control": "com.apple.Music",
         "slack_send": "com.tinyspeck.slackmacgap", "slack_send_confirmed": "com.tinyspeck.slackmacgap",
-        "whatsapp_send": "net.whatsapp.WhatsApp",
+        "whatsapp_send": "net.whatsapp.WhatsApp", "whatsapp_send_confirmed": "net.whatsapp.WhatsApp",
         "telegram_send": "ru.keepcoder.Telegram",
         "obsidian_note": "md.obsidian",
     ]

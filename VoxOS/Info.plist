@@ -14,6 +14,8 @@
 	<string>VoxOS shows a short notice in the notch when a Bluetooth device such as your AirPods connects, with its battery.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>VoxOS shows what is left on your Reminders list in the notch, and ticks items off when you do.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>VoxOS looks up the person you name when you ask the Agent to message someone, for their number or address.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>VoxOS shows your next events on the notch's Today page.</string>
 	<key>NSAudioCaptureUsageDescription</key>

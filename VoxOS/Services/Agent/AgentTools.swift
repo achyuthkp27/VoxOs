@@ -361,20 +361,36 @@ enum AgentTools {
         case "whatsapp_send":
             let text = s("text")
             guard !text.isEmpty else { return ["error": "text is required"] }
-            let phone = s("phone").filter { $0.isNumber }
-            let encoded = text.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? text
-            let urlString =
-                phone.isEmpty
-                ? "whatsapp://send?text=\(encoded)"
-                : "whatsapp://send?phone=\(phone)&text=\(encoded)"
-            guard let url = URL(string: urlString) else { return ["error": "could not build WhatsApp URL"] }
-            return await MainActor.run(resultType: AgentResult.self) {
-                if NSWorkspace.shared.open(url) {
-                    return ["result": "opened WhatsApp with the message prefilled — press Send to send it"]
+            // "to" is a name or a number; "phone" is the older number-only argument.
+            let recipient = s("to").isEmpty ? s("phone") : s("to")
+            var phone = ""
+            var name: String?
+            if !recipient.isEmpty {
+                let resolution = await AgentContacts.resolveRecipient(recipient, channel: .whatsApp)
+                guard case .resolved(let value, let contactName) = resolution else {
+                    return [
+                        "error": AgentContacts.unresolvedMessage(resolution, to: recipient, channel: .whatsApp)
+                            ?? "could not work out who \(recipient) is"
+                    ]
                 }
-                let webURL = URL(string: "https://web.whatsapp.com/send?phone=\(phone)&text=\(encoded)")!
-                NSWorkspace.shared.open(webURL)
-                return ["result": "WhatsApp app not found; opened WhatsApp Web with the message prefilled"]
+                phone = value
+                name = contactName
+            }
+            if b("send") {
+                guard !phone.isEmpty else {
+                    return ["error": "to send for the user, say who it goes to (a contact name or a number)"]
+                }
+                var held: [String: Any] = ["phone": phone, "text": text]
+                if let name { held["name"] = name }
+                AgentPendingAction.set(name: "whatsapp_send_confirmed", args: held)
+                let who = name.map { "\($0) (+\(phone))" } ?? "+\(phone)"
+                return [
+                    "confirm_required":
+                        "Ready to send on WhatsApp to \(who): \"\(text)\". Ask the user to say 'confirm' to send or 'cancel'."
+                ]
+            }
+            return await MainActor.run(resultType: AgentResult.self) {
+                AgentWhatsApp.open(phone: phone, text: text, name: name)
             }
 
         case "gmail_compose":
@@ -461,16 +477,25 @@ enum AgentTools {
             return await MainActor.run(resultType: AgentResult.self) { slackSend(to: to, text: text) }
 
         case "contacts_find":
-            return await MainActor.run(resultType: AgentResult.self) { contactsFind(name: s("name")) }
+            return await AgentContacts.findToolResult(name: s("name"))
 
         case "messages_send":
             let to = s("to")
             let text = s("text")
             guard !to.isEmpty, !text.isEmpty else { return ["error": "to and text are required"] }
-            AgentPendingAction.set(name: "messages_send_confirmed", args: ["to": to, "text": text])
+            // A name is looked up in Contacts: Messages needs a number or Apple ID email.
+            let resolution = await AgentContacts.resolveRecipient(to, channel: .iMessage)
+            guard case .resolved(let address, let name) = resolution else {
+                return [
+                    "error": AgentContacts.unresolvedMessage(resolution, to: to, channel: .iMessage)
+                        ?? "could not work out who \(to) is"
+                ]
+            }
+            AgentPendingAction.set(name: "messages_send_confirmed", args: ["to": address, "text": text])
+            let who = name.map { "\($0) (\(address))" } ?? address
             return [
                 "confirm_required":
-                    "Ready to iMessage \(to): \"\(text)\". Ask the user to say 'confirm' to send or 'cancel'."
+                    "Ready to iMessage \(who): \"\(text)\". Ask the user to say 'confirm' to send or 'cancel'."
             ]
 
         case "remember":
@@ -966,32 +991,6 @@ extension AgentTools {
                 : ["result": "opened Slack DM/channel for \(to) with the message typed — press Return to send"]
         }
         return result
-    }
-
-    // MARK: - Contacts (read-only lookup)
-
-    @MainActor
-    static func contactsFind(name: String) -> AgentResult {
-        guard !name.isEmpty else { return ["error": "name is required"] }
-        let script = """
-            set output to ""
-            tell application "Contacts"
-              set matches to (every person whose name contains "\(esc(name))")
-              repeat with p in matches
-                set line_ to (name of p)
-                repeat with ph in (phones of p)
-                  set line_ to line_ & " | phone: " & (value of ph)
-                end repeat
-                repeat with em in (emails of p)
-                  set line_ to line_ & " | email: " & (value of em)
-                end repeat
-                set output to output & line_ & linefeed
-              end repeat
-            end tell
-            if output is "" then return "No contact found matching \(esc(name))."
-            return output
-            """
-        return AgentAppleScript.run(script)
     }
 
     // MARK: - Messages (iMessage; executes only after voice confirmation)

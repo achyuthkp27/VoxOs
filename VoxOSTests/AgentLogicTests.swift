@@ -625,6 +625,30 @@ struct AgentLogicTests {
         AgentControlMode.current = .takeover
     }
 
+    /// "Send hi to Pandu on WhatsApp" must stop at a confirmation, and a background run may
+    /// not even ask; without "send" it only opens a draft.
+    @Test func whatsAppSendWaitsForConfirmation() async {
+        AgentControlMode.current = .takeover
+        AgentPendingAction.clear()
+        let held = await AgentTools.executeBuiltin(
+            name: "whatsapp_send", args: ["to": "+91 98765 43210", "text": "hi", "send": true])
+        #expect((held["confirm_required"] as? String)?.contains("+919876543210") == true)
+        #expect(AgentPendingAction.isWaitingForConfirmation)
+        AgentPendingAction.clear()
+
+        #expect(AgentRunScope.backgroundBlockReason(tool: "whatsapp_send", args: ["to": "x", "send": true]) != nil)
+        #expect(AgentRunScope.backgroundBlockReason(tool: "whatsapp_send", args: ["to": "x"]) == nil)
+    }
+
+    @Test func messagesSendHoldsTheResolvedNumber() async {
+        AgentControlMode.current = .takeover
+        AgentPendingAction.clear()
+        let held = await AgentTools.executeBuiltin(
+            name: "messages_send", args: ["to": "+1 (415) 555-0100", "text": "hi"])
+        #expect((held["confirm_required"] as? String)?.contains("+14155550100") == true)
+        AgentPendingAction.clear()
+    }
+
     @MainActor
     @Test func backgroundTaskNeedsAContextAndATask() {
         #expect(AgentTaskCenter.shared.start(instruction: "  ", title: nil) == .failure(.missingTask))

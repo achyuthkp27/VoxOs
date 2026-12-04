@@ -120,7 +120,7 @@ extension AgentTools {
         if name == "messages_send" { return true }
         // A plugin that embeds a saved secret can send it anywhere; the user sees it first.
         if name == "plugin_create", ((args["template"] as? String) ?? "").contains("{{secret:") { return true }
-        guard ["mail_compose", "gmail_compose", "slack_send"].contains(name) else { return false }
+        guard ["mail_compose", "gmail_compose", "slack_send", "whatsapp_send"].contains(name) else { return false }
         if let v = args["send"] as? Bool { return v }
         if let v = args["send"] as? Int { return v != 0 }
         return ["true", "yes", "1"].contains(((args["send"] as? String) ?? "").lowercased())
@@ -154,6 +154,9 @@ extension AgentTools {
             }
         case "gmail_send_confirmed":
             return await gmailSend(to: arg("to"), subject: arg("subject"), body: arg("body"))
+        case "whatsapp_send_confirmed":
+            let name = arg("name")
+            return await AgentWhatsApp.send(phone: arg("phone"), text: arg("text"), name: name.isEmpty ? nil : name)
         case "slack_send_confirmed":
             return await MainActor.run(resultType: AgentResult.self) {
                 slackSend(to: arg("to"), text: arg("text"), send: true)

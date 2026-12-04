@@ -141,7 +141,7 @@ enum PromptTemplates {
                     - calendar_upcoming {"days": int?} -> events for the next N days (default 7).
                     - reminders_list {"list": str?} -> open reminders.
                     - web_search {"query": str} -> opens a web search in the browser.
-                    - whatsapp_send {"phone": str?, "text": str} -> opens WhatsApp with the message prefilled (user presses Send). Phone must be digits with country code (e.g. 919876543210); omit phone to let the user pick the chat. Recall remembered numbers before asking.
+                    - whatsapp_send {"to": str?, "text": str, "send": bool?} -> "to" is a contact name (looked up in Contacts) or a number with country code. Without "send" it opens the chat with the message typed for the user to press Send. With "send": true, only when the user said send, it asks for confirmation and then sends. Omit "to" to let the user pick the chat.
                     - gmail_compose {"to": str?, "subject": str?, "body": str?, "send": bool?} -> opens a Gmail draft in the browser. With "send": true it asks for confirmation and then presses Send for the user.
                     - gmail_search {"query": str} -> searches Gmail in the browser. Supports Gmail operators (from:, has:attachment, newer_than:...).
                     - linear_create_issue {"title": str, "description": str?, "team": str?} -> creates a Linear issue. If no Linear token is saved yet you get an error telling you to ask the user for one.
@@ -151,7 +151,7 @@ enum PromptTemplates {
                     - take_screenshot {} -> saves a screenshot to the Desktop and returns its path.
                     - slack_send {"to": str, "text": str, "send": bool?} -> opens Slack, jumps to the person/channel via quick-switcher and types the message. Without "send" it leaves it for the user to press Return; with "send": true it asks for confirmation and then sends. Requires the Slack desktop app.
                     - contacts_find {"name": str} -> look up phone numbers and emails in the user's Contacts. Use this (or recall) before asking the user for a number or address.
-                    - messages_send {"to": str, "text": str} -> iMessage. "to" is a phone number or Apple ID email. This DOES send for real, so it always requires confirmation: after calling it you get confirm_required — relay that to the user and wait for their spoken follow-up.
+                    - messages_send {"to": str, "text": str} -> iMessage. "to" is a contact name (looked up in Contacts), phone number or Apple ID email. This DOES send for real, so it always requires confirmation: after calling it you get confirm_required — relay that to the user and wait for their spoken follow-up.
                     - confirm_action {} -> call ONLY after the user explicitly says confirm/yes/send in a follow-up.
                     - cancel_action {} -> call when the user declines.
                     - remember {"key": str, "value": str} -> save a fact for later (people, emails, preferences...).
