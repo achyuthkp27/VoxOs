@@ -46,3 +46,13 @@ struct LocalCLIProcessTests {
         #expect(Date().timeIntervalSince(start) < 10)
     }
 }
+
+/// Hosted tests run inside the launched app, so its launch-time signal setup is in force.
+@Suite
+struct ProcessSignalTests {
+    @Test func sigpipeIsIgnoredFromLaunch() {
+        var action = sigaction()
+        #expect(sigaction(SIGPIPE, nil, &action) == 0)
+        #expect(unsafeBitCast(action.__sigaction_u.__sa_handler, to: Int.self) == unsafeBitCast(SIG_IGN, to: Int.self))
+    }
+}

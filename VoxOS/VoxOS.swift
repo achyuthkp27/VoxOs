@@ -37,6 +37,11 @@ struct VoxOSApp: App {
     @StateObject private var prewarmService: ModelPrewarmService
 
     init() {
+        // A child process that exits before VoxOS has written its stdin (a custom command,
+        // osascript, a CLI provider) must make the write fail, not end the app with SIGPIPE.
+        // It was ignored only once an MCP server had started.
+        signal(SIGPIPE, SIG_IGN)
+
         // Disable HTTP response caching — prevents API responses from being stored in Cache.db
         URLCache.shared = URLCache(memoryCapacity: 0, diskCapacity: 0)
 
