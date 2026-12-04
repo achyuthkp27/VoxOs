@@ -133,106 +133,144 @@ final class LocalCLIService {
         """
     }
 
-    nonisolated private static func executeCommand(
+    nonisolated static func executeCommand(
         commandTemplate: String,
         systemPrompt: String,
         userPrompt: String,
         fullPrompt: String,
         timeout: Double
     ) async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-                process.arguments = ["-lc", commandTemplate]
+        // Writing the prompt to a command that has exited raises SIGPIPE, which ends the app
+        // unless it is ignored.
+        MCPConnection.ignoreSIGPIPE()
+        // The running command, so a cancelled request (the user closed the panel, the Agent was
+        // stopped) ends it instead of leaving it to the timeout.
+        let running = OSAllocatedUnfairLock<(process: Process?, cancelled: Bool)>(initialState: (nil, false))
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let process = Process()
+                    process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+                    process.arguments = ["-lc", commandTemplate]
 
-                var environment = ProcessInfo.processInfo.environment
-                environment["PATH"] = ShellCommandEnvironment.preferredPATH(fallback: environment["PATH"])
-                environment["VOXOS_SYSTEM_PROMPT"] = systemPrompt
-                environment["VOXOS_USER_PROMPT"] = userPrompt
-                environment["VOXOS_FULL_PROMPT"] = fullPrompt
-                process.environment = environment
+                    var environment = ProcessInfo.processInfo.environment
+                    environment["PATH"] = ShellCommandEnvironment.preferredPATH(fallback: environment["PATH"])
+                    environment["VOXOS_SYSTEM_PROMPT"] = systemPrompt
+                    environment["VOXOS_USER_PROMPT"] = userPrompt
+                    environment["VOXOS_FULL_PROMPT"] = fullPrompt
+                    process.environment = environment
 
-                let inputPipe = Pipe()
-                let outputPipe = Pipe()
-                let errorPipe = Pipe()
-                process.standardInput = inputPipe
-                process.standardOutput = outputPipe
-                process.standardError = errorPipe
+                    let inputPipe = Pipe()
+                    let outputPipe = Pipe()
+                    let errorPipe = Pipe()
+                    process.standardInput = inputPipe
+                    process.standardOutput = outputPipe
+                    process.standardError = errorPipe
 
-                do {
-                    try process.run()
-                } catch {
-                    continuation.resume(throwing: LocalCLIError.executionFailed(error.localizedDescription))
-                    return
-                }
-
-                // Drain both pipes as the child writes. Reading only after exit deadlocks any
-                // command that emits more than a pipe buffer (~64 KB): it blocks on a full
-                // pipe, never exits, and gets reported as a timeout.
-                let collected = OSAllocatedUnfairLock(initialState: (stdout: Data(), stderr: Data()))
-                outputPipe.fileHandleForReading.readabilityHandler = { handle in
-                    let chunk = handle.availableData
-                    guard !chunk.isEmpty else { return }
-                    collected.withLock { $0.stdout.append(chunk) }
-                }
-                errorPipe.fileHandleForReading.readabilityHandler = { handle in
-                    let chunk = handle.availableData
-                    guard !chunk.isEmpty else { return }
-                    collected.withLock { $0.stderr.append(chunk) }
-                }
-
-                if let inputData = fullPrompt.data(using: .utf8) {
-                    inputPipe.fileHandleForWriting.write(inputData)
-                }
-                try? inputPipe.fileHandleForWriting.close()
-
-                let semaphore = DispatchSemaphore(value: 0)
-                process.terminationHandler = { _ in
-                    semaphore.signal()
-                }
-
-                let waitResult = semaphore.wait(timeout: .now() + timeout)
-                if waitResult == .timedOut {
-                    if process.isRunning {
-                        process.terminate()
-                        _ = semaphore.wait(timeout: .now() + 2)
+                    // Set before launch: a command that exits at once (not found, a typo)
+                    // could otherwise finish before the handler exists and be waited on
+                    // until the timeout.
+                    let semaphore = DispatchSemaphore(value: 0)
+                    process.terminationHandler = { _ in
+                        semaphore.signal()
                     }
-                    continuation.resume(throwing: LocalCLIError.timeout(seconds: timeout))
-                    return
-                }
 
-                outputPipe.fileHandleForReading.readabilityHandler = nil
-                errorPipe.fileHandleForReading.readabilityHandler = nil
-                let (stdoutData, stderrData) = collected.withLock { output in
-                    output.stdout.append(outputPipe.fileHandleForReading.readDataToEndOfFile())
-                    output.stderr.append(errorPipe.fileHandleForReading.readDataToEndOfFile())
-                    return (output.stdout, output.stderr)
-                }
-
-                let stdout = Self.cleanOutput(String(data: stdoutData, encoding: .utf8) ?? "")
-                let stderr = Self.cleanOutput(String(data: stderrData, encoding: .utf8) ?? "")
-
-                if process.terminationStatus != 0 {
-                    let looksLikeCommandNotFound =
-                        process.terminationStatus == 127 || stderr.lowercased().contains("command not found")
-                    if looksLikeCommandNotFound {
-                        continuation.resume(
-                            throwing: LocalCLIError.commandNotFound(stderr.isEmpty ? commandTemplate : stderr))
-                    } else {
-                        continuation.resume(
-                            throwing: LocalCLIError.nonZeroExit(status: Int(process.terminationStatus), stderr: stderr))
+                    let alreadyCancelled = running.withLock { state -> Bool in
+                        state.process = process
+                        return state.cancelled
                     }
-                    return
-                }
+                    if alreadyCancelled {
+                        continuation.resume(throwing: CancellationError())
+                        return
+                    }
 
-                guard !stdout.isEmpty else {
-                    continuation.resume(throwing: LocalCLIError.emptyOutput)
-                    return
-                }
+                    do {
+                        try process.run()
+                    } catch {
+                        continuation.resume(throwing: LocalCLIError.executionFailed(error.localizedDescription))
+                        return
+                    }
 
-                continuation.resume(returning: stdout)
+                    // Drain both pipes as the child writes. Reading only after exit deadlocks any
+                    // command that emits more than a pipe buffer (~64 KB): it blocks on a full
+                    // pipe, never exits, and gets reported as a timeout.
+                    let collected = OSAllocatedUnfairLock(initialState: (stdout: Data(), stderr: Data()))
+                    outputPipe.fileHandleForReading.readabilityHandler = { handle in
+                        let chunk = handle.availableData
+                        guard !chunk.isEmpty else { return }
+                        collected.withLock { $0.stdout.append(chunk) }
+                    }
+                    errorPipe.fileHandleForReading.readabilityHandler = { handle in
+                        let chunk = handle.availableData
+                        guard !chunk.isEmpty else { return }
+                        collected.withLock { $0.stderr.append(chunk) }
+                    }
+
+                    // On its own queue: a prompt over the pipe's ~64 KB to a command that never
+                    // reads stdin (claude -p "$VOXOS_FULL_PROMPT") blocked here, before the
+                    // timeout below had started. A failed write (the command exited) is fine.
+                    let input = inputPipe.fileHandleForWriting
+                    let inputData = Data(fullPrompt.utf8)
+                    DispatchQueue.global(qos: .utility).async {
+                        try? input.write(contentsOf: inputData)
+                        try? input.close()
+                    }
+
+                    let waitResult = semaphore.wait(timeout: .now() + timeout)
+                    if waitResult == .timedOut {
+                        if process.isRunning {
+                            process.terminate()
+                            _ = semaphore.wait(timeout: .now() + 2)
+                        }
+                        outputPipe.fileHandleForReading.readabilityHandler = nil
+                        errorPipe.fileHandleForReading.readabilityHandler = nil
+                        continuation.resume(throwing: LocalCLIError.timeout(seconds: timeout))
+                        return
+                    }
+
+                    outputPipe.fileHandleForReading.readabilityHandler = nil
+                    errorPipe.fileHandleForReading.readabilityHandler = nil
+                    if running.withLock({ $0.cancelled }) {
+                        continuation.resume(throwing: CancellationError())
+                        return
+                    }
+                    let (stdoutData, stderrData) = collected.withLock { output in
+                        output.stdout.append(outputPipe.fileHandleForReading.readDataToEndOfFile())
+                        output.stderr.append(errorPipe.fileHandleForReading.readDataToEndOfFile())
+                        return (output.stdout, output.stderr)
+                    }
+
+                    let stdout = Self.cleanOutput(String(data: stdoutData, encoding: .utf8) ?? "")
+                    let stderr = Self.cleanOutput(String(data: stderrData, encoding: .utf8) ?? "")
+
+                    if process.terminationStatus != 0 {
+                        let looksLikeCommandNotFound =
+                            process.terminationStatus == 127 || stderr.lowercased().contains("command not found")
+                        if looksLikeCommandNotFound {
+                            continuation.resume(
+                                throwing: LocalCLIError.commandNotFound(stderr.isEmpty ? commandTemplate : stderr))
+                        } else {
+                            continuation.resume(
+                                throwing: LocalCLIError.nonZeroExit(
+                                    status: Int(process.terminationStatus), stderr: stderr))
+                        }
+                        return
+                    }
+
+                    guard !stdout.isEmpty else {
+                        continuation.resume(throwing: LocalCLIError.emptyOutput)
+                        return
+                    }
+
+                    continuation.resume(returning: stdout)
+                }
             }
+        } onCancel: {
+            let process = running.withLock { state -> Process? in
+                state.cancelled = true
+                return state.process
+            }
+            if let process, process.isRunning { process.terminate() }
         }
     }
 
