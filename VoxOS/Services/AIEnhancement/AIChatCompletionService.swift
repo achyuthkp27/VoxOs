@@ -126,6 +126,10 @@ extension AIService {
                     ),
                     modelName ?? "The model"))
         }
+        // Other HTTP errors carry the provider's reason in a JSON body; show its sentence.
+        if case .httpError(let status, let body) = error {
+            return EnhancementError.customError("HTTP \(status): \(ProviderErrorText.readable(body))")
+        }
         return error
     }
 

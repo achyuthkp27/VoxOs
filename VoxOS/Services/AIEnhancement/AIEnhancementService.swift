@@ -552,8 +552,11 @@ class AIEnhancementService: ObservableObject {
         contextSnapshot: RecordingContextSnapshot?,
         reminder: String? = nil
     ) async throws -> (text: String, systemMessage: String?, userMessage: String?) {
-        try await Self.retryingOnceOnTimeout(
-            retryOnTimeout,
+        // The Agent's turn already waits 45 s; a model that silent rarely answers a second
+        // time, and the retry doubled the wait to 90 s before the fallback model was tried.
+        let isAgent = AgentToolExecutor.isAgentConversation(systemPrompt: configuration.prompt?.finalPromptText)
+        return try await Self.retryingOnceOnTimeout(
+            Self.retriesTimeout(userSetting: retryOnTimeout, isAgentConversation: isAgent),
             onRetry: { logger.warning("Request timed out, retrying once (retry on timeout enabled)...") },
             attempt: {
                 try await makeRequest(
@@ -574,6 +577,11 @@ class AIEnhancementService: ObservableObject {
             format: String(
                 localized: "%@ sent back an empty reply. Ask again, or pick another model for the Agent in Modes."),
             model.isEmpty ? String(localized: "The model") : model)
+    }
+
+    /// The user's retry-on-timeout, except for the Agent, which goes to the fallback instead.
+    nonisolated static func retriesTimeout(userSetting: Bool, isAgentConversation: Bool) -> Bool {
+        userSetting && !isAgentConversation
     }
 
     /// Runs `attempt`, and once more after a timeout when `retryOnTimeout` is on. A dropped or
