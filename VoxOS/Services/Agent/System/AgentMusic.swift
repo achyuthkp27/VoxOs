@@ -134,8 +134,7 @@ enum AgentMusic {
 
     // MARK: Tools
 
-    @MainActor
-    private static func resolve(_ requested: String) -> Player {
+    private static func resolve(_ requested: String) async -> Player {
         // An explicit name needs no probe into the other player.
         switch requested.lowercased().trimmingCharacters(in: .whitespaces) {
         case "spotify": return .spotify
@@ -143,21 +142,21 @@ enum AgentMusic {
         default: break
         }
         let spotifyRunning = Player.spotify.isRunning
-        let spotifyPlaying =
+        let spotifyState =
             spotifyRunning
-            && (AgentAppleScript.run(#"tell application "Spotify" to return (player state as string)"#)["result"]
-                as? String)?.contains("play") == true
+            ? await AgentAppleScript.runOffMain(#"tell application "Spotify" to return (player state as string)"#)
+            : [:]
+        let spotifyPlaying = (spotifyState["result"] as? String)?.contains("play") == true
         return choosePlayer(
             requested: requested, spotifyRunning: spotifyRunning, musicRunning: Player.music.isRunning,
             spotifyPlaying: spotifyPlaying)
     }
 
-    @MainActor
-    static func nowPlaying() -> AgentResult {
+    static func nowPlaying() async -> AgentResult {
         var report: [AgentResult] = []
         var failures: [String] = []
         for player in [Player.spotify, .music] where player.isRunning {
-            let result = AgentAppleScript.run(nowPlayingScript(player))
+            let result = await AgentAppleScript.runOffMain(nowPlayingScript(player))
             if let raw = result["result"] as? String {
                 report.append(parseNowPlaying(raw, player: player))
             } else if let error = result["error"] as? String {
@@ -176,13 +175,12 @@ enum AgentMusic {
         return report.first(where: { ($0["playing"] as? Bool) == true }) ?? report[0]
     }
 
-    @MainActor
-    static func control(action: String, value: Int?, app: String) -> AgentResult {
+    static func control(action: String, value: Int?, app: String) async -> AgentResult {
         let action = action.lowercased().trimmingCharacters(in: .whitespaces)
         guard controlActions.contains(action) else {
             return ["error": "unknown action \(action); use \(controlActions.joined(separator: ", "))"]
         }
-        let player = resolve(app)
+        let player = await resolve(app)
         guard player.isRunning else {
             // Pausing or skipping nothing should not launch a player.
             return ["error": "\(player.rawValue) is not open, so there is nothing to \(action)."]
@@ -190,21 +188,20 @@ enum AgentMusic {
         guard let script = controlScript(action: action, value: value, player: player) else {
             return ["error": "volume needs a value from 0 to 100"]
         }
-        let result = AgentAppleScript.run(script)
+        let result = await AgentAppleScript.runOffMain(script)
         if let error = result["error"] { return ["error": error, "app": player.rawValue] }
         return ["result": "\(action) on \(player.rawValue)"]
     }
 
-    @MainActor
-    static func play(query: String, app: String) -> AgentResult {
+    static func play(query: String, app: String) async -> AgentResult {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let player = resolve(app)
+        let player = await resolve(app)
         guard !query.isEmpty else {
-            return control(action: "play", value: nil, app: player.rawValue)
+            return await control(action: "play", value: nil, app: player.rawValue)
         }
         switch player {
         case .music:
-            let result = AgentAppleScript.run(playLibraryScript(query: query))
+            let result = await AgentAppleScript.runOffMain(playLibraryScript(query: query))
             if let error = result["error"] { return ["error": error] }
             let raw = result["result"] as? String ?? ""
             if raw == "NOT_FOUND" {
@@ -214,7 +211,7 @@ enum AgentMusic {
             return ["result": "playing", "track": parts.first ?? raw, "artist": parts.count > 1 ? parts[1] : ""]
         case .spotify:
             guard let url = spotifySearchURL(query: query) else { return ["error": "empty search"] }
-            NSWorkspace.shared.open(url)
+            await MainActor.run { _ = NSWorkspace.shared.open(url) }
             return [
                 "result": "opened Spotify search for \"\(query)\"",
                 "note": "Spotify can't start a track by name from here; the user picks the result.",

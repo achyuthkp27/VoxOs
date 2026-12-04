@@ -17,6 +17,14 @@ enum AgentAppleScript {
         return ["result": result.stringValue ?? "ok"]
     }
 
+    /// `DetachedAppleScript` as a Sendable tool result, for tools whose results cross actors.
+    static func runOffMain(_ source: String, timeout: TimeInterval = 60) async -> AgentResult {
+        switch await DetachedAppleScript.run(source, timeout: timeout) {
+        case .success(let text): return ["result": text]
+        case .failure(let failure): return ["error": failure.message]
+        }
+    }
+
     /// `DetachedAppleScript`, as a tool result: `result`, or `error`.
     static func runDetached(_ source: String, timeout: TimeInterval = 60) async -> [String: Any] {
         switch await DetachedAppleScript.run(source, timeout: timeout) {
@@ -505,18 +513,14 @@ enum AgentTools {
             return await MainActor.run(resultType: AgentResult.self) { mediaKey(action: s("action")) }
 
         case "music_now_playing":
-            return await MainActor.run(resultType: AgentResult.self) { AgentMusic.nowPlaying() }
+            return await AgentMusic.nowPlaying()
 
         case "music_play":
-            return await MainActor.run(resultType: AgentResult.self) {
-                AgentMusic.play(query: s("query"), app: s("app"))
-            }
+            return await AgentMusic.play(query: s("query"), app: s("app"))
 
         case "music_control":
             let value: Int? = args["value"] == nil ? nil : i("value", -1)
-            return await MainActor.run(resultType: AgentResult.self) {
-                AgentMusic.control(action: s("action"), value: value, app: s("app"))
-            }
+            return await AgentMusic.control(action: s("action"), value: value, app: s("app"))
 
         case "notes_search":
             let limit = i("limit", AgentNotes.maxResults)

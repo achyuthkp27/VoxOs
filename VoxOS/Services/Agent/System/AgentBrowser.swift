@@ -48,16 +48,15 @@ enum AgentBrowser {
         Browser(rawValue: NSWorkspace.shared.frontmostApplication?.localizedName ?? "")
     }
 
-    @MainActor
-    static func runJS(_ js: String) -> AgentResult {
+    static func runJS(_ js: String) async -> AgentResult {
         guard !js.isEmpty else { return ["error": "js is required"] }
-        guard let browser = frontmostBrowser() else {
+        guard let browser = await MainActor.run(body: { frontmostBrowser() }) else {
             return [
                 "error":
                     "frontmost app is not a supported browser (Safari, Chrome, Brave, Edge, Arc) — activate one first"
             ]
         }
-        let out = AgentAppleScript.run(browser.script(forJS: js))
+        let out = await AgentAppleScript.runOffMain(browser.script(forJS: js))
         if let error = out["error"] as? String, !error.isEmpty {
             return [
                 "error": error,
@@ -67,8 +66,7 @@ enum AgentBrowser {
         return ["browser": browser.rawValue, "result": out["result"] ?? ""]
     }
 
-    @MainActor
-    static func clickText(_ query: String) -> AgentResult {
+    static func clickText(_ query: String) async -> AgentResult {
         guard !query.isEmpty else { return ["error": "text is required"] }
         // Backslashes must be escaped before quotes, or a trailing backslash in the query
         // (e.g. from a prompt-injected page) escapes the closing quote and lets arbitrary
@@ -90,7 +88,7 @@ enum AgentBrowser {
               return 'CLICKED: '+txt(hit).slice(0,60);
             })();
             """
-        let result = runJS(js)
+        let result = await runJS(js)
         if let r = result["result"] as? String, r == "NOT_FOUND" {
             return [
                 "error": "no clickable element matching \"\(query)\"",
@@ -100,8 +98,7 @@ enum AgentBrowser {
         return result
     }
 
-    @MainActor
-    static func snapshot() -> AgentResult {
+    static func snapshot() async -> AgentResult {
         let js = """
             (function(){
               var out=[];
@@ -114,7 +111,7 @@ enum AgentBrowser {
               return JSON.stringify({url:location.href,title:document.title,elements:out});
             })();
             """
-        let result = runJS(js)
+        let result = await runJS(js)
         guard let raw = result["result"] as? String, let data = raw.data(using: .utf8),
             let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return result }
@@ -123,9 +120,10 @@ enum AgentBrowser {
         return AgentJSON.sendable(merged)
     }
 
-    @MainActor
-    static func listTabs() -> AgentResult {
-        guard let browser = frontmostBrowser() else { return ["error": "frontmost app is not a supported browser"] }
+    static func listTabs() async -> AgentResult {
+        guard let browser = await MainActor.run(body: { frontmostBrowser() }) else {
+            return ["error": "frontmost app is not a supported browser"]
+        }
         let script: String
         switch browser {
         case .safari:
@@ -153,7 +151,7 @@ enum AgentBrowser {
                 return out
                 """
         }
-        let out = AgentAppleScript.run(script)
+        let out = await AgentAppleScript.runOffMain(script)
         guard let text = out["result"] as? String else { return out }
         let tabs = text.split(separator: "\n").map { line -> AgentResult in
             let parts = line.split(separator: "|", maxSplits: 2).map { $0.trimmingCharacters(in: .whitespaces) }
@@ -165,9 +163,10 @@ enum AgentBrowser {
         return ["browser": browser.rawValue, "tabs": tabs, "count": tabs.count]
     }
 
-    @MainActor
-    static func switchTab(index: Int) -> AgentResult {
-        guard let browser = frontmostBrowser() else { return ["error": "frontmost app is not a supported browser"] }
+    static func switchTab(index: Int) async -> AgentResult {
+        guard let browser = await MainActor.run(body: { frontmostBrowser() }) else {
+            return ["error": "frontmost app is not a supported browser"]
+        }
         guard index >= 1 else { return ["error": "index must be 1 or higher"] }
         let script: String
         switch browser {
@@ -176,7 +175,7 @@ enum AgentBrowser {
         default:
             script = "tell application \"\(browser.rawValue)\" to set active tab index of front window to \(index)"
         }
-        let out = AgentAppleScript.run(script)
+        let out = await AgentAppleScript.runOffMain(script)
         return out["error"] != nil ? out : ["ok": true, "browser": browser.rawValue, "tab": index]
     }
 }

@@ -517,15 +517,15 @@ extension AgentTools {
 
         // MARK: Browser
         case "browser_snapshot":
-            return await MainActor.run(resultType: AgentResult.self) { AgentBrowser.snapshot() }
+            return await AgentBrowser.snapshot()
         case "browser_click_text":
-            return await MainActor.run(resultType: AgentResult.self) { AgentBrowser.clickText(s("text")) }
+            return await AgentBrowser.clickText(s("text"))
         case "browser_run_js":
-            return await MainActor.run(resultType: AgentResult.self) { AgentBrowser.runJS(s("js")) }
+            return await AgentBrowser.runJS(s("js"))
         case "list_browser_tabs":
-            return await MainActor.run(resultType: AgentResult.self) { AgentBrowser.listTabs() }
+            return await AgentBrowser.listTabs()
         case "switch_browser_tab":
-            return await MainActor.run(resultType: AgentResult.self) { AgentBrowser.switchTab(index: i("index", 0)) }
+            return await AgentBrowser.switchTab(index: i("index", 0))
         case "fetch_url":
             return await AgentWeb.fetch(s("url"))
         case "web_results":
