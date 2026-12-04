@@ -147,20 +147,16 @@ extension AgentTools {
         let arg = { @Sendable (key: String) -> String in (pendingArgs[key] as? String) ?? "" }
         switch pending.name {
         case "messages_send_confirmed":
-            return await MainActor.run(resultType: AgentResult.self) { messagesSend(to: arg("to"), text: arg("text")) }
+            return await messagesSend(to: arg("to"), text: arg("text"))
         case "mail_send_confirmed":
-            return await MainActor.run(resultType: AgentResult.self) {
-                mailCompose(to: arg("to"), subject: arg("subject"), body: arg("body"), send: true)
-            }
+            return await mailCompose(to: arg("to"), subject: arg("subject"), body: arg("body"), send: true)
         case "gmail_send_confirmed":
             return await gmailSend(to: arg("to"), subject: arg("subject"), body: arg("body"))
         case "whatsapp_send_confirmed":
             let name = arg("name")
             return await AgentWhatsApp.send(phone: arg("phone"), text: arg("text"), name: name.isEmpty ? nil : name)
         case "slack_send_confirmed":
-            return await MainActor.run(resultType: AgentResult.self) {
-                slackSend(to: arg("to"), text: arg("text"), send: true)
-            }
+            return await slackSend(to: arg("to"), text: arg("text"), send: true)
         default:
             break
         }

@@ -96,23 +96,19 @@ enum AgentTools {
             ]
 
         case "calendar_add_event":
-            return await MainActor.run(resultType: AgentResult.self) {
-                calendarAddEvent(
-                    title: s("title"), start: s("start"),
-                    durationMinutes: i("duration_minutes", 60),
-                    notes: s("notes"), calendar: s("calendar"))
-            }
+            return await calendarAddEvent(
+                title: s("title"), start: s("start"),
+                durationMinutes: i("duration_minutes", 60),
+                notes: s("notes"), calendar: s("calendar"))
 
         case "calendar_today":
             return await calendarToday()
 
         case "reminders_add":
-            return await MainActor.run(resultType: AgentResult.self) {
-                remindersAdd(text: s("text"), due: s("due"), list: s("list"))
-            }
+            return await remindersAdd(text: s("text"), due: s("due"), list: s("list"))
 
         case "notes_create":
-            return await MainActor.run(resultType: AgentResult.self) { notesCreate(title: s("title"), body: s("body")) }
+            return await notesCreate(title: s("title"), body: s("body"))
 
         case "mail_compose":
             if b("send") {
@@ -125,9 +121,7 @@ enum AgentTools {
                         "Ready to send an email via Mail to \(s("to")) — subject \"\(s("subject"))\". Read the body to the user if short, then ask them to say 'confirm' to send or 'cancel'."
                 ]
             }
-            return await MainActor.run(resultType: AgentResult.self) {
-                mailCompose(to: s("to"), subject: s("subject"), body: s("body"))
-            }
+            return await mailCompose(to: s("to"), subject: s("subject"), body: s("body"))
 
         case "find_files":
             return findFiles(query: s("query"), dir: s("dir"))
@@ -474,7 +468,7 @@ enum AgentTools {
                         "Ready to send on Slack to \(to): \"\(text)\". Ask the user to say 'confirm' to send or 'cancel'."
                 ]
             }
-            return await MainActor.run(resultType: AgentResult.self) { slackSend(to: to, text: text) }
+            return await slackSend(to: to, text: text)
 
         case "contacts_find":
             return await AgentContacts.findToolResult(name: s("name"))
@@ -585,10 +579,9 @@ enum AgentTools {
 
     // MARK: - Calendar
 
-    @MainActor
     private static func calendarAddEvent(
         title: String, start: String, durationMinutes: Int, notes: String, calendar: String
-    ) -> AgentResult {
+    ) async -> [String: Any] {
         guard let startSetter = dateSetters("startDate", from: start) else {
             return ["error": "start must be 'YYYY-MM-DD HH:MM' (24-hour)"]
         }
@@ -604,7 +597,7 @@ enum AgentTools {
               return "ok"
             end tell
             """
-        return AgentAppleScript.run(script)
+        return await AgentAppleScript.runDetached(script)
     }
 
     private static func calendarToday() async -> [String: Any] {
@@ -630,8 +623,7 @@ enum AgentTools {
 
     // MARK: - Reminders
 
-    @MainActor
-    private static func remindersAdd(text: String, due: String, list: String) -> AgentResult {
+    private static func remindersAdd(text: String, due: String, list: String) async -> [String: Any] {
         guard !text.isEmpty else { return ["error": "text is required"] }
         let listClause = list.isEmpty ? "default list" : "list \"\(esc(list))\""
         var props = "name:\"\(esc(text))\""
@@ -649,13 +641,12 @@ enum AgentTools {
               return "ok"
             end tell
             """
-        return AgentAppleScript.run(script)
+        return await AgentAppleScript.runDetached(script)
     }
 
     // MARK: - Notes
 
-    @MainActor
-    private static func notesCreate(title: String, body: String) -> AgentResult {
+    private static func notesCreate(title: String, body: String) async -> [String: Any] {
         let html =
             "<div><b>\(esc(title))</b></div><div>\(esc(body).replacingOccurrences(of: "\n", with: "</div><div>"))</div>"
         let script = """
@@ -668,13 +659,12 @@ enum AgentTools {
               return "ok"
             end tell
             """
-        return AgentAppleScript.run(script)
+        return await AgentAppleScript.runDetached(script)
     }
 
     // MARK: - Mail (draft only — never auto-sends)
 
-    @MainActor
-    static func mailCompose(to: String, subject: String, body: String, send: Bool = false) -> AgentResult {
+    static func mailCompose(to: String, subject: String, body: String, send: Bool = false) async -> [String: Any] {
         let script = """
             tell application "Mail"
               set msg to make new outgoing message with properties {subject:"\(esc(subject))", content:"\(esc(body))", visible:\(send ? "false" : "true")}
@@ -684,7 +674,7 @@ enum AgentTools {
               \(send ? "send msg\n  return \"sent\"" : "activate\n  return \"draft created\"")
             end tell
             """
-        let result = AgentAppleScript.run(script)
+        let result = await AgentAppleScript.runDetached(script)
         if send, result["error"] == nil {
             return ["result": "email sent to \(to) via Mail"]
         }
@@ -965,8 +955,7 @@ extension AgentTools {
 
     // MARK: - Slack (UI automation via System Events; draft-safe, user presses Return to send)
 
-    @MainActor
-    static func slackSend(to: String, text: String, send: Bool = false) -> AgentResult {
+    static func slackSend(to: String, text: String, send: Bool = false) async -> [String: Any] {
         let script = """
             tell application "Slack" to activate
             delay 0.6
@@ -984,7 +973,7 @@ extension AgentTools {
             end tell
             return "ok"
             """
-        let result = AgentAppleScript.run(script)
+        let result = await AgentAppleScript.runDetached(script)
         if result["error"] == nil {
             return send
                 ? ["result": "sent on Slack to \(to)"]
@@ -995,8 +984,7 @@ extension AgentTools {
 
     // MARK: - Messages (iMessage; executes only after voice confirmation)
 
-    @MainActor
-    static func messagesSend(to: String, text: String) -> AgentResult {
+    static func messagesSend(to: String, text: String) async -> [String: Any] {
         let script = """
             tell application "Messages"
               set targetService to 1st account whose service type = iMessage
@@ -1005,7 +993,7 @@ extension AgentTools {
               return "sent"
             end tell
             """
-        let result = AgentAppleScript.run(script)
+        let result = await AgentAppleScript.runDetached(script)
         if result["error"] != nil {
             let fallback = """
                 tell application "Messages"
@@ -1013,7 +1001,7 @@ extension AgentTools {
                   return "sent"
                 end tell
                 """
-            return AgentAppleScript.run(fallback)
+            return await AgentAppleScript.runDetached(fallback)
         }
         return result
     }
