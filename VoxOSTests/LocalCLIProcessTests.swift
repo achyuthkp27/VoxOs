@@ -56,3 +56,23 @@ struct ProcessSignalTests {
         #expect(unsafeBitCast(action.__sigaction_u.__sa_handler, to: Int.self) == unsafeBitCast(SIG_IGN, to: Int.self))
     }
 }
+
+/// Stopping the Agent must stop the command it started, not leave it acting until its timeout.
+@Suite
+struct AgentShellCancelTests {
+    @Test func cancellingTheRunEndsTheCommand() async {
+        let start = Date()
+        let task = Task { (await AgentShell.run("sleep 25"))["error"] as? String }
+        try? await Task.sleep(for: .milliseconds(800))
+        task.cancel()
+        let error = await task.value
+        #expect(error?.contains("cancelled") == true)
+        #expect(Date().timeIntervalSince(start) < 10)
+    }
+
+    @Test func aCommandStillRunsToTheEnd() async {
+        let result = await AgentShell.run("echo hello")
+        #expect((result["output"] as? String)?.contains("hello") == true)
+        #expect(result["error"] == nil)
+    }
+}

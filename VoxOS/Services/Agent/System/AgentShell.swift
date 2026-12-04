@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Runs shell commands and AppleScript for the agent — the escape hatch for anything
 /// without a dedicated tool. Commands matching a risky pattern are blocked unless the user
@@ -23,7 +24,33 @@ enum AgentShell {
             ]
         }
 
-        return await withCheckedContinuation { continuation in
+        // The running command, so stopping the Agent ends it rather than leaving it to act for
+        // up to the timeout.
+        let running = OSAllocatedUnfairLock<(process: Process?, cancelled: Bool)>(initialState: (nil, false))
+        return await withTaskCancellationHandler {
+            await execute(trimmed, risk: risk, running: running)
+        } onCancel: {
+            let process = running.withLock { state -> Process? in
+                state.cancelled = true
+                return state.process
+            }
+            if let process { stop(process) }
+        }
+    }
+
+    /// Ends a command, and kills it if it ignores SIGTERM.
+    private static func stop(_ process: Process) {
+        guard process.isRunning else { return }
+        process.terminate()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
+            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+        }
+    }
+
+    private static func execute(
+        _ trimmed: String, risk: String?, running: OSAllocatedUnfairLock<(process: Process?, cancelled: Bool)>
+    ) async -> [String: Any] {
+        await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 let process = Process()
                 let pipe = Pipe()
@@ -32,6 +59,13 @@ enum AgentShell {
                 process.standardOutput = pipe
                 process.standardError = pipe
                 process.standardInput = FileHandle.nullDevice
+                if running.withLock({ state -> Bool in
+                    state.process = process
+                    return state.cancelled
+                }) {
+                    continuation.resume(returning: ["error": "cancelled before it ran"])
+                    return
+                }
                 do {
                     try process.run()
                 } catch {
@@ -70,11 +104,8 @@ enum AgentShell {
                         timedOutLock.lock()
                         timedOutValue = true
                         timedOutLock.unlock()
-                        process.terminate()
                         // A command that traps SIGTERM would otherwise block waitUntilExit forever.
-                        DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
-                            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
-                        }
+                        stop(process)
                     }
                 }
                 DispatchQueue.global().asyncAfter(deadline: .now() + timeoutSeconds, execute: watchdog)
@@ -91,6 +122,7 @@ enum AgentShell {
 
                 var result: [String: Any] = ["exit": Int(process.terminationStatus), "output": output]
                 if timedOut { result["error"] = "timed out after \(Int(timeoutSeconds))s" }
+                if running.withLock({ $0.cancelled }) { result["error"] = "stopped: the Agent run was cancelled" }
                 if let risk { result["warning"] = "ran a risky command (\(risk)) — permitted by the user's setting" }
                 continuation.resume(returning: result)
             }
