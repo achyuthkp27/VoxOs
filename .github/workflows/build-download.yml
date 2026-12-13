@@ -2,6 +2,10 @@ name: Build downloadable app
 
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit or branch to build
+        default: main
   push:
     tags: ["v*"]
 
@@ -13,6 +17,8 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Select newest Xcode
         run: |
