@@ -628,7 +628,7 @@ final class LetterKeyTap: @unchecked Sendable {
             // Letting go of the trigger picks the window; the modifier itself goes on as usual.
             let (released, hold) = lock.withLock { () -> (Bool, Hold?) in
                 let hold = holdChange(flags: flags.rawValue)
-                guard switcherOpen, flags.rawValue & keys.trigger == 0 else { return (false, hold) }
+                guard switcherOpen, flags.rawValue & self.keys.trigger == 0 else { return (false, hold) }
                 switcherOpen = false
                 return (true, hold)
             }
@@ -653,7 +653,7 @@ final class LetterKeyTap: @unchecked Sendable {
                 return .key(code: code, flags: flags.rawValue)
             }
             guard enabled, !paused, switcherEnabled,
-                Self.opensSwitcher(code: code, flags: flags.rawValue, control: flags.contains(.maskControl), keys: keys)
+                Self.opensSwitcher(code: code, flags: flags.rawValue, control: flags.contains(.maskControl), keys: self.keys)
             else { return nil }
             switcherOpen = true
             taken.insert(code)

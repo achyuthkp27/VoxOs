@@ -75,6 +75,7 @@ class WaveformGenerator {
 // reliable end-of-playback signal. The 10 Hz timer compared `currentTime >= duration`, but the
 // player rewinds `currentTime` to 0 when it stops, so the tick after the end could miss it and
 // leave the button on "pause" with the timer still running.
+@MainActor
 class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
     // Used on the main actor; deinit reads them once nothing else holds self.
     nonisolated(unsafe) private var audioPlayer: AVAudioPlayer?
@@ -107,10 +108,8 @@ class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
             Task {
                 let samples = await WaveformGenerator.generateWaveformSamples(from: url)
-                await MainActor.run {
-                    self.waveformSamples = samples
-                    self.isLoadingWaveform = false
-                }
+                self.waveformSamples = samples
+                self.isLoadingWaveform = false
             }
         } catch {
             logger.error("Error loading audio: \(error.localizedDescription, privacy: .public)")
@@ -159,7 +158,7 @@ class AudioPlayerManager: NSObject, ObservableObject, AVAudioPlayerDelegate {
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         // Delegate callbacks arrive on the main thread, but the published state is only ever
         // touched from there, so hop explicitly rather than rely on it.
-        DispatchQueue.main.async { [weak self] in
+        Task { @MainActor [weak self] in
             guard let self else { return }
             self.stopTimer()
             self.isPlaying = false
