@@ -1,0 +1,42 @@
+name: Build downloadable app
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          ls /Applications | grep -i xcode || true
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)" || true
+          xcodebuild -version
+
+      - name: Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain || true
+
+      - name: Build (ad-hoc signed, local configuration)
+        run: make local LOCAL_CODESIGN_IDENTITY=- LOCAL_CONFIG=Release
+
+      - name: Package
+        run: |
+          ditto -c -k --keepParent /Applications/VoxOS.app VoxOS-macOS.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VoxOS-macOS
+          path: VoxOS-macOS.zip
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: VoxOS-macOS.zip
