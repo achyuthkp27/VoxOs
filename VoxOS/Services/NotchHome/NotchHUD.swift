@@ -234,8 +234,8 @@ final class MediaKeyTap: @unchecked Sendable {
             if let port = lock.withLock({ port }) { CGEvent.tapEnable(tap: port, enable: true) }
             return false
         }
-        guard type == Self.systemDefined, let ns = NSEvent(cgEvent: event),
-            ns.subtype.rawValue == Self.auxControlButtons, let decoded = Self.decode(ns.data1)
+        guard type == Self.systemDefined, let fields = Self.fields(of: event),
+            fields.subtype == Self.auxControlButtons, let decoded = Self.decode(fields.data1)
         else { return false }
         let key = decoded.key
         let down = decoded.down
@@ -244,11 +244,25 @@ final class MediaKeyTap: @unchecked Sendable {
         }
         guard taking else { return false }
         if down {
-            let flags = ns.modifierFlags
+            let flags = fields.flags
             onKey?(key, flags.contains(.option) && flags.contains(.shift), flags.contains(.shift))
         }
         // The release too, so macOS never sees half a press.
         return true
+    }
+
+    /// The subtype, data1 and modifiers of a system-defined event. `NSEvent(cgEvent:)` must run
+    /// on the main thread: for Caps Lock it reaches Text Input Sources, which on macOS 27 asserts
+    /// the main queue and crashed the app from this tap's thread.
+    private static func fields(of event: CGEvent) -> (subtype: Int16, data1: Int, flags: NSEvent.ModifierFlags)? {
+        nonisolated(unsafe) let event = event
+        let read = { () -> (Int16, Int, UInt)? in
+            guard let ns = NSEvent(cgEvent: event) else { return nil }
+            return (ns.subtype.rawValue, ns.data1, ns.modifierFlags.rawValue)
+        }
+        let values = Thread.isMainThread ? read() : DispatchQueue.main.sync(execute: read)
+        guard let (subtype, data1, flags) = values else { return nil }
+        return (subtype, data1, NSEvent.ModifierFlags(rawValue: flags))
     }
 
     /// From the event's data1: the key in the high 16 bits; in the low ones the state (0xA
