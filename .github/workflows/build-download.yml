@@ -35,14 +35,22 @@ jobs:
       - name: Package
         run: |
           ditto -c -k --keepParent /Applications/VoxOS.app VoxOS-macOS.zip
+          mkdir dmg-root
+          ditto /Applications/VoxOS.app dmg-root/VoxOS.app
+          ln -s /Applications dmg-root/Applications
+          hdiutil create -volname VoxOS -srcfolder dmg-root -ov -format UDZO VoxOS-macOS.dmg
 
       - uses: actions/upload-artifact@v4
         with:
           name: VoxOS-macOS
-          path: VoxOS-macOS.zip
+          path: |
+            VoxOS-macOS.zip
+            VoxOS-macOS.dmg
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: VoxOS-macOS.zip
+          files: |
+            VoxOS-macOS.zip
+            VoxOS-macOS.dmg
